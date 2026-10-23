@@ -1,0 +1,29 @@
+appId: app.bayan.desktop
+productName: Bayan
+copyright: Bayan contributors
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**
+  - resources/icon.png
+  - package.json
+  - '!**/*.map'
+# Native llama.cpp binaries must live outside the asar archive to be loadable.
+asarUnpack:
+  - node_modules/node-llama-cpp/**
+  - node_modules/@node-llama-cpp/**
+npmRebuild: false
+win:
+  target:
+    - nsis
+  icon: resources/icon.png
+  artifactName: Bayan-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Bayan
+  # User data (chats, models) belongs to the user and is never removed by the uninstaller.
+  deleteAppDataOnUninstall: false
