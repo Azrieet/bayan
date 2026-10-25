@@ -8,19 +8,20 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-bg: #0b0b0f;
-  --color-panel: #111117;
-  --color-raised: #17171e;
-  --color-hover: #1d1d25;
-  --color-line: #23232c;
-  --color-line-strong: #32323d;
-  --color-fg: #ececf1;
-  --color-muted: #9b9ba8;
-  --color-faint: #686875;
-  --color-accent: #2dd4bf;
-  --color-accent-strong: #14b8a6;
-  --color-accent-soft: rgb(45 212 191 / 0.12);
-  --color-accent-ink: #042f2a;
+  /* Bayan brand: navy #0A1F3A and sky blue #6CC5FF, with #EEF6FF as the light tint. */
+  --color-bg: #061428;
+  --color-panel: #0a1f3a;
+  --color-raised: #0f2747;
+  --color-hover: #143056;
+  --color-line: #18335a;
+  --color-line-strong: #253e68;
+  --color-fg: #eef6ff;
+  --color-muted: #9fb6d4;
+  --color-faint: #6683a9;
+  --color-accent: #6cc5ff;
+  --color-accent-strong: #4bb2f5;
+  --color-accent-soft: rgb(108 197 255 / 0.13);
+  --color-accent-ink: #0a1f3a;
   --color-warn: #fbbf24;
   --color-danger: #f87171;
   --color-ok: #4ade80;
@@ -62,7 +63,7 @@ html[lang='ar'] body {
 }
 
 ::selection {
-  background: rgb(45 212 191 / 0.3);
+  background: rgb(108 197 255 / 0.32);
 }
 
 input,
@@ -92,7 +93,7 @@ textarea,
 /* In the base layer so Tailwind's `outline-none` on inputs can still override it. */
 @layer base {
   :focus-visible {
-    outline: 2px solid rgb(45 212 191 / 0.6);
+    outline: 2px solid rgb(108 197 255 / 0.6);
     outline-offset: 2px;
   }
 }
@@ -174,7 +175,7 @@ html[lang='ar'] .md,
 .md pre {
   direction: ltr;
   text-align: left;
-  background: #0e0e13;
+  background: #071630;
   border: 1px solid var(--color-line);
   border-radius: 12px;
   padding: 14px 16px;

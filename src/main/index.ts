@@ -30,11 +30,11 @@ function createWindow(): void {
     minWidth: 920,
     minHeight: 600,
     show: false,
-    backgroundColor: '#0b0b0f',
+    backgroundColor: '#061428',
     title: 'Bayan',
     icon: join(import.meta.dirname, '../../resources/icon.png'),
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0b0b0f', symbolColor: '#a1a1ad', height: 40 },
+    titleBarOverlay: { color: '#061428', symbolColor: '#9fb6d4', height: 40 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,

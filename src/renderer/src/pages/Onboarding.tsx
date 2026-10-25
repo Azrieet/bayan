@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, FileText, Globe, Lock, Sparkles, WifiOff 
 import { useApp, type Page } from '@/store'
 import { useLang, useT } from '@/i18n'
 import { errorText, fmtBytes } from '@/lib/format'
-import { Logo } from '@/components/Logo'
+import { Logo, Wordmark } from '@/components/Logo'
 import { MadeBy } from '@/components/MadeBy'
 import { TextZoom } from '@/components/TextZoom'
 import { ModelActions, ModelCard, useModelState } from '@/components/ModelCard'
@@ -27,7 +27,8 @@ export function Onboarding() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="drag flex h-10 shrink-0 items-center justify-end" style={{ paddingRight: 140 }}>
+      <div className="drag flex h-10 shrink-0 items-center justify-between ps-4" style={{ paddingRight: 140 }}>
+        <Wordmark size={20} />
         <TextZoom />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -101,7 +102,7 @@ function Welcome() {
   ]
   return (
     <div className="flex flex-col items-center text-center">
-      <Logo size={72} />
+      <Logo size={88} />
       <h1 className="mt-7 text-[32px] font-semibold tracking-tight">{t('onboarding.welcome')}</h1>
       <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-muted">{t('onboarding.welcomeSub')}</p>
 

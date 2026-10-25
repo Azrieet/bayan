@@ -452,7 +452,7 @@ function Composer({ docs }: { docs: DocInfo[] }) {
             </Button>
           </div>
         )}
-        <div className="rounded-2xl border border-line bg-panel shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition-colors focus-within:border-line-strong">
+        <div className="rounded-2xl border border-line bg-panel shadow-[0_8px_30px_rgba(2,8,20,0.45)] transition-colors focus-within:border-line-strong">
           <textarea
             ref={area}
             dir="auto"

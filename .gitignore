@@ -5,3 +5,6 @@ release/
 *.log
 .DS_Store
 e2e-shots/
+
+# Branding source images (kept locally, not in git)
+AI P — Spark chip@2x.png

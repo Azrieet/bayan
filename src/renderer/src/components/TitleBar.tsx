@@ -1,7 +1,7 @@
 import { WifiOff } from 'lucide-react'
 import { useApp } from '@/store'
 import { useT } from '@/i18n'
-import { Logo } from './Logo'
+import { Wordmark } from './Logo'
 import { TextZoom } from './TextZoom'
 import { cx, Spinner } from './ui'
 
@@ -24,10 +24,7 @@ export function TitleBar() {
   return (
     // Physical right padding leaves room for the Windows caption buttons in both LTR and RTL.
     <header className="drag flex h-10 shrink-0 items-center gap-3 border-b border-line ps-4" style={{ paddingRight: 140 }}>
-      <div className="flex items-center gap-2">
-        <Logo size={20} />
-        <span className="text-[13px] font-semibold tracking-tight">{t('app.name')}</span>
-      </div>
+      <Wordmark size={20} />
       <div className="flex-1" />
       <TextZoom />
       {offline && (

@@ -98,7 +98,7 @@ function Toast() {
         key={toast.id}
         className={cx(
           'fade-up pointer-events-auto flex max-w-xl items-start gap-2.5 rounded-xl border px-4 py-3 text-[13.5px] shadow-2xl backdrop-blur',
-          toast.kind === 'error' ? 'border-danger/40 bg-[#1f1214]/95 text-danger' : 'border-line-strong bg-raised/95 text-fg'
+          toast.kind === 'error' ? 'border-danger/40 bg-[#2a1424]/95 text-danger' : 'border-line-strong bg-raised/95 text-fg'
         )}
       >
         {toast.kind === 'error' ? <CircleAlert className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0 text-accent" />}
