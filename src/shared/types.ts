@@ -6,6 +6,10 @@ export type Backend = 'cuda' | 'vulkan' | 'metal' | 'cpu'
 export type Fit = 'great' | 'ok' | 'tight' | 'too-big'
 export type Localized = { ar: string; en: string }
 
+/** What a model is especially good at; used to group the catalogue. */
+export type UseCase = 'general' | 'arabic' | 'coding' | 'spreadsheets' | 'writing' | 'reasoning'
+export const USE_CASES: UseCase[] = ['general', 'arabic', 'coding', 'spreadsheets', 'writing', 'reasoning']
+
 // ---------- Device check ----------
 
 export interface DeviceTip {
@@ -45,6 +49,7 @@ export interface CatalogModel {
   description: Localized
   /** Tiers for which this model is the suggested first download. */
   suggestedFor: Tier[]
+  uses: UseCase[]
   arabicFocused?: boolean
 }
 
@@ -103,6 +108,8 @@ export interface Source {
   docId: string
   docName: string
   page?: number
+  /** Sheet name for spreadsheets. */
+  section?: string
   excerpt: string
 }
 
@@ -141,9 +148,11 @@ export interface DocInfo {
   id: string
   conversationId: string
   name: string
-  type: 'pdf' | 'docx' | 'txt' | 'md'
+  type: 'pdf' | 'docx' | 'xlsx' | 'csv' | 'txt' | 'md'
   sizeBytes: number
   pages: number
+  /** Sheet names, for spreadsheets (one per page). */
+  sections?: string[]
   chunks: number
   tokens: number
   mode: 'full' | 'semantic' | 'keyword'
@@ -165,6 +174,8 @@ export interface Settings {
   gpuMode: 'auto' | 'cpu'
   think: boolean
   systemPrompt: string
+  /** Font size of the conversation text, in pixels. */
+  chatFontSize: number
   hasHfToken: boolean
 }
 

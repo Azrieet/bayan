@@ -2,6 +2,7 @@ import { WifiOff } from 'lucide-react'
 import { useApp } from '@/store'
 import { useT } from '@/i18n'
 import { Logo } from './Logo'
+import { TextZoom } from './TextZoom'
 import { cx, Spinner } from './ui'
 
 export function TitleBar() {
@@ -28,6 +29,7 @@ export function TitleBar() {
         <span className="text-[13px] font-semibold tracking-tight">{t('app.name')}</span>
       </div>
       <div className="flex-1" />
+      <TextZoom />
       {offline && (
         <span className="flex items-center gap-1.5 rounded-full bg-warn/10 px-2.5 py-1 text-[11.5px] text-warn">
           <WifiOff className="size-3.5" />

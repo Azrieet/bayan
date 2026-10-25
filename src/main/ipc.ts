@@ -10,7 +10,11 @@ import * as models from './models'
 import { clearNetLog, getNetLog } from './net'
 import { getSettings, updateSettings } from './settings'
 
-const EXTERNAL_OK = [/^https:\/\/([\w-]+\.)*huggingface\.co\//, /^https:\/\/www\.(nvidia|amd|intel)\.com\//]
+const EXTERNAL_OK = [
+  /^https:\/\/([\w-]+\.)*huggingface\.co\//,
+  /^https:\/\/www\.(nvidia|amd|intel)\.com\//,
+  /^https:\/\/(www\.)?azrieet\.tv(\/|$)/
+]
 
 async function temporary(convId: string): Promise<boolean> {
   return Boolean((await chat.getConversation(convId))?.temporary)
@@ -77,7 +81,7 @@ const api: BayanApi = {
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     const res = await dialog.showOpenDialog(win, {
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Documents', extensions: ['pdf', 'docx', 'txt', 'md'] }]
+      filters: [{ name: 'Documents', extensions: ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md'] }]
     })
     if (res.canceled) return []
     return docs.addDocuments(convId, res.filePaths, await temporary(convId))

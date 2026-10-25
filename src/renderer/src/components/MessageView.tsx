@@ -40,7 +40,7 @@ export function UserMessage({ message }: { message: Message }) {
         </div>
       )}
       {message.content && (
-        <div dir="auto" className="selectable max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-raised px-4 py-2.5 text-[15px] leading-relaxed">
+        <div dir="auto" className="chat-text selectable max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-se-md bg-raised px-4 py-2.5 leading-relaxed">
           {message.content}
         </div>
       )}
@@ -108,6 +108,7 @@ export function AssistantMessage({
                   <span className="font-semibold text-accent">{s.n}</span>
                   <span className="max-w-48 truncate">{s.docName}</span>
                   {s.page && <span className="text-faint">· {t('chat.page', { n: s.page })}</span>}
+                  {s.section && <span className="text-faint">· {s.section}</span>}
                 </button>
               ))}
             </div>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BookOpen, Boxes, Cpu, Ghost, Lock, MessageSquare, Plus, Search, Settings, ShieldCheck } from 'lucide-react'
 import { useApp, type Page } from '@/store'
 import { useT } from '@/i18n'
+import { MadeBy } from './MadeBy'
 import { cx, IconButton } from './ui'
 
 export function Sidebar() {
@@ -105,6 +106,9 @@ export function Sidebar() {
             </button>
           ))}
         </div>
+      </div>
+      <div className="flex justify-center border-t border-line/60 py-2">
+        <MadeBy />
       </div>
     </aside>
   )

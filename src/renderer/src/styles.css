@@ -44,6 +44,19 @@ body {
   user-select: none;
 }
 
+/* Conversation text size, adjustable with zoom in/out. */
+.chat-text {
+  font-size: var(--chat-font, 15px);
+}
+/* Pages (models, guide, settings…) scale as a whole with the same zoom. */
+.page-zoom {
+  zoom: var(--ui-zoom, 1);
+}
+/* The guide is already zoomed by its page, so it keeps a fixed base size. */
+.guide .md {
+  font-size: 15px;
+}
+
 html[lang='ar'] body {
   font-family: 'IBM Plex Sans Arabic', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
@@ -88,7 +101,7 @@ textarea,
 
 .md {
   line-height: 1.7;
-  font-size: 15px;
+  font-size: var(--chat-font, 15px);
   overflow-wrap: anywhere;
 }
 html[lang='ar'] .md,

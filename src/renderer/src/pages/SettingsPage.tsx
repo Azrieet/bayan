@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { AppInfo } from '@shared/types'
 import { DEFAULT_SYSTEM_PROMPT } from '@shared/presets'
-import { useApp } from '@/store'
+import { CHAT_FONT, useApp } from '@/store'
+import { MadeBy } from '@/components/MadeBy'
 import { useT } from '@/i18n'
 import { Logo } from '@/components/Logo'
-import { Button, Card, cx, PageHeader, Section, Toggle } from '@/components/ui'
+import { Button, Card, cx, PageHeader, Section, Toggle, pageWidth } from '@/components/ui'
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -37,7 +38,7 @@ export function SettingsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-3xl px-8 py-10">
+      <div className="page-zoom mx-auto px-8 py-10" style={pageWidth('3xl')}>
         <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
         <Section title={t('settings.general')}>
@@ -53,6 +54,22 @@ export function SettingsPage() {
                     {l === 'ar' ? 'العربية' : 'English'}
                   </button>
                 ))}
+              </div>
+            </Row>
+            <Row label={t('settings.fontSize')} hint={t('settings.fontSizeHint')}>
+              <div className="flex items-center gap-3">
+                <span className="text-[12px] text-faint">A</span>
+                <input
+                  type="range"
+                  min={CHAT_FONT.min}
+                  max={CHAT_FONT.max}
+                  step={1}
+                  value={settings.chatFontSize}
+                  onChange={(e) => void patchSettings({ chatFontSize: Number(e.target.value) })}
+                  className="w-36 accent-[var(--color-accent)]"
+                />
+                <span className="text-[17px] text-faint">A</span>
+                <span className="w-10 text-end text-[13px] tabular-nums text-muted">{settings.chatFontSize}px</span>
               </div>
             </Row>
           </Card>
@@ -156,6 +173,7 @@ export function SettingsPage() {
                 Bayan · بيان <span className="ms-1 text-[12px] font-normal text-faint">{info && t('settings.version', { v: info.version })}</span>
               </div>
               <div className="mt-1 text-[12.5px] text-muted">{t('settings.openSource')}</div>
+              <MadeBy className="mt-1.5" />
             </div>
             <Button size="sm" variant="ghost" onClick={() => void patchSettings({ onboarded: false })}>
               {t('settings.rerunSetup')}

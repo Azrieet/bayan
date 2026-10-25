@@ -3,6 +3,16 @@ import { LoaderCircle, X } from 'lucide-react'
 import type { Fit } from '@shared/types'
 import { useT } from '@/i18n'
 
+const PAGE_WIDTHS = { '3xl': '48rem', '4xl': '56rem' }
+
+/**
+ * Max width for a `.page-zoom` container. CSS zoom scales the element's own width too,
+ * so dividing by the zoom keeps pages the same width while their text grows.
+ */
+export function pageWidth(width: keyof typeof PAGE_WIDTHS) {
+  return { maxWidth: `calc(${PAGE_WIDTHS[width]} / var(--ui-zoom, 1))` }
+}
+
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ')
 }

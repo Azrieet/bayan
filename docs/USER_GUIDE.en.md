@@ -89,20 +89,36 @@ Find the section that matches your machine. You only need to do this once.
 
 ## 4. Choosing a model
 
-Open **Models** in the sidebar. There are three tabs:
+Open **Models** in the sidebar. There are four tabs:
 
 - **Recommended**: hand-picked models, with the best one for your device at the top.
 - **Search Hugging Face**: find any GGUF model. Open a result to see its files.
 - **Installed**: everything on your computer, including imported files.
+- **Bring your own**: step-by-step help for adding a GGUF file you already have (see below).
+
+**Pick by what you want to do.** On the Recommended tab, the category buttons filter models by what they're especially good at. Every model can still chat about anything.
+
+| Category | What it's for | Good picks |
+|---|---|---|
+| Everyday | Daily questions, ideas, explanations | Qwen3 1.7B / 4B / 8B |
+| Arabic | The strongest Arabic understanding and writing | ALLaM 7B, Qwen3 8B |
+| Programming | Writing, explaining and fixing code | Qwen2.5 Coder 1.5B / 7B |
+| Excel & data | Formulas, VBA macros, cleaning and analysing tables | Qwen2.5 Coder, Qwen3 4B / 8B |
+| Word & writing | Emails, reports, editing and summarising documents | Gemma 3 4B, ALLaM 7B, Qwen3 |
+| Reasoning & math | Step-by-step math, logic and planning | DeepSeek R1 8B, Qwen3 with *Think deeper* |
 
 **The recommended models**
 
 | Model | Size | Best for | Device class |
 |---|---|---|---|
 | Qwen3 1.7B | 1.1 GB | Fast everyday help, any computer | Light |
+| Qwen2.5 Coder 1.5B | 1.0 GB | Small programming and Excel-formula helper | Light |
 | Qwen3 4B | 2.5 GB | Best balance for most laptops | Standard |
+| Gemma 3 4B | 2.5 GB | Natural writing: emails, reports, Word | Standard |
 | ALLaM 7B | 4.3 GB | Arabic writing and cultural knowledge | Standard+ |
+| Qwen2.5 Coder 7B | 4.7 GB | Programming, VBA macros, data scripts | Performance |
 | Qwen3 8B | 5.0 GB | High quality, documents and reasoning | Performance |
+| DeepSeek R1 8B | 5.0 GB | Math and logic, thinks step by step | Performance |
 | Qwen3 14B | 9.0 GB | The most capable | Power |
 
 **Fit badges** tell you how a model will run on *your* device:
@@ -116,6 +132,22 @@ Open **Models** in the sidebar. There are three tabs:
 
 Downloads can be **paused and resumed**, even after you restart Bayan.
 
+### Bringing your own GGUF model
+
+Bayan runs any chat model in the **GGUF** format, the standard file format of llama.cpp. The same steps are in the app under **Models → Bring your own**.
+
+1. **Get a GGUF file.** Download a `.gguf` file from [Hugging Face](https://huggingface.co) (search for the model name plus "GGUF"), or use one you already have, for example from LM Studio or a colleague.
+2. **Pick the right size.** `Q4_K_M` is the best balance. As a rule of thumb, the file should be smaller than your graphics memory, or under a third of your RAM if you have no graphics card.
+3. **Import it.** Open **Models** and click **Import GGUF file**, then select the file. Bayan uses the file **where it is** and doesn't copy it, so don't move or delete it.
+4. **Use it.** The model appears under **Installed**. Click **Use**, or pick it from the model menu at the top of any chat.
+
+Good to know:
+
+- Choose **Instruct** or **Chat** versions. Base models don't follow instructions well.
+- Only **single-file** GGUF models work. Multi-part files (`…-00001-of-00002.gguf`) and vision add-ons (`mmproj`) aren't supported yet.
+- Files whose name contains `embed`, `bge` or `e5` are treated as document helpers, not chat models.
+- Removing an imported model from Bayan **never deletes your file**.
+
 ---
 
 ## 5. Chatting
@@ -127,6 +159,7 @@ Downloads can be **paused and resumed**, even after you restart Bayan.
 - **Temporary chat** (the 👻 button next to *New chat*) is never saved to disk and disappears when you close Bayan.
 - Use **⋯** at the top of a chat to **export** it as Markdown or JSON, or to delete it.
 - Use the model menu at the top of a chat to switch models at any time.
+- **Text size:** use the **− 100% +** buttons at the top of the window, or press **Ctrl +**, **Ctrl −** and **Ctrl 0** (reset). It applies to chats, this guide and every other page. You can also set it in **Settings**.
 
 ---
 
@@ -134,7 +167,8 @@ Downloads can be **paused and resumed**, even after you restart Bayan.
 
 Click **📎** in the message box, or **drag files onto the chat**.
 
-- **Supported files:** PDF, Word (.docx), .txt and .md
+- **Supported files:** PDF, Word (.docx), Excel (.xlsx), .csv, .txt and .md
+- **Spreadsheets:** every sheet is read with its header row, so you can ask things like "Which region had the highest sales?" or "Write a formula to total column D". Old `.xls` files aren't supported. Save them as `.xlsx` first.
 - **How it works:** Bayan reads the text on your computer and splits it into parts.
   - **Full text:** a short document is given to the model in full.
   - **Smart search:** for long documents, when the *document helper* is installed, Bayan finds the passages whose *meaning* matches your question, in Arabic or English.
@@ -178,6 +212,7 @@ Your Hugging Face token (if you add one) is encrypted with Windows' built-in pro
 | Setting | What it does |
 |---|---|
 | Language | Arabic or English interface |
+| Text size | Makes text larger or smaller in chats and on every page (also Ctrl + / Ctrl −) |
 | Creativity | Low = focused and factual, high = varied and creative (default 0.7) |
 | Memory window | How much text the model sees at once. *Automatic* uses up to 8,192 tokens. |
 | Use graphics card | Turn off to force processor-only mode |
@@ -209,4 +244,8 @@ Your Hugging Face token (if you add one) is encrypted with Windows' built-in pro
 
 **Is Bayan free?** Yes. The models in the catalogue are open-source (Apache-2.0 or MIT).
 
-**Can I use my own models?** Yes. Any chat model in GGUF format works. Use **Models → Import GGUF file**, or search Hugging Face from inside Bayan.
+**Can I use my own models?** Yes. Any chat model in GGUF format works. See *Bringing your own GGUF model* in section 4.
+
+---
+
+Bayan is made by [Azrieet](https://azrieet.tv).

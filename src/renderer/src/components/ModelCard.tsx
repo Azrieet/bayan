@@ -1,5 +1,5 @@
-import { Check, Download, Pause, Play, Trash, X } from 'lucide-react'
-import type { CatalogModel, DownloadState, InstalledModel } from '@shared/types'
+import { Check, Code, Download, FileSpreadsheet, Languages, MessageCircle, Pause, PenLine, Play, Sigma, Trash, X } from 'lucide-react'
+import type { CatalogModel, DownloadState, InstalledModel, UseCase } from '@shared/types'
 import { fitFor } from '@shared/fit'
 import { useApp } from '@/store'
 import { useLoc, useT } from '@/i18n'
@@ -7,6 +7,15 @@ import { errorText, fmtBytes, fmtDuration } from '@/lib/format'
 import { Badge, Button, Card, cx, Dots, FitBadge, IconButton, Progress } from './ui'
 
 const api = () => window.bayan
+
+export const USE_ICONS: Record<UseCase, typeof Code> = {
+  general: MessageCircle,
+  arabic: Languages,
+  coding: Code,
+  spreadsheets: FileSpreadsheet,
+  writing: PenLine,
+  reasoning: Sigma
+}
 
 export function useModelState(repo: string, file: string, catalogId?: string) {
   const installed = useApp((s) => s.installed.find((m) => (catalogId && m.id === catalogId) || (m.repo === repo && m.file === file)))
@@ -134,6 +143,20 @@ export function ModelCard({ model, highlight }: { model: CatalogModel; highlight
             {model.arabicFocused && <Badge>{t('models.arabicFirst')}</Badge>}
           </div>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{loc(model.description)}</p>
+          {model.uses.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11.5px] text-faint">{t('models.greatFor')}:</span>
+              {model.uses.map((u) => {
+                const Icon = USE_ICONS[u]
+                return (
+                  <span key={u} className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 text-[11.5px] text-muted">
+                    <Icon className="size-3 text-accent" />
+                    {t(`models.uses.${u}`)}
+                  </span>
+                )
+              })}
+            </div>
+          )}
         </div>
         {device && model.kind === 'chat' && <FitBadge fit={fit} />}
       </div>

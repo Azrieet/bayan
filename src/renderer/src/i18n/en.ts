@@ -2,6 +2,7 @@ export const en = {
   app: {
     name: 'Bayan',
     motto: 'Own your data',
+    madeBy: 'Made by',
     tagline: 'Your private AI for Arabic and English'
   },
   nav: {
@@ -31,7 +32,10 @@ export const en = {
     placeholderDocs: 'Ask about your documents…',
     send: 'Send',
     stop: 'Stop',
-    attach: 'Attach documents (PDF, Word, text)',
+    attach: 'Attach documents (PDF, Word, Excel, CSV, text)',
+    zoomIn: 'Larger text (Ctrl +)',
+    zoomOut: 'Smaller text (Ctrl −)',
+    zoomReset: 'Reset text size (Ctrl 0)',
     think: 'Think deeper',
     thinkOn: 'Think deeper: on — slower, more careful answers',
     thinkOff: 'Think deeper: off — faster answers',
@@ -126,7 +130,46 @@ export const en = {
       'too-big': 'Too big for this device'
     },
     runDeviceCheck: 'Run the device check to see which models fit your computer.',
-    checkNow: 'Check my device'
+    checkNow: 'Check my device',
+    greatFor: 'Great for',
+    usesNote: 'Categories show what each model is especially good at — every model can still chat about anything.',
+    noneInCategory: 'No models in this category yet.',
+    uses: {
+      all: 'All',
+      general: 'Everyday',
+      arabic: 'Arabic',
+      coding: 'Programming',
+      spreadsheets: 'Excel & data',
+      writing: 'Word & writing',
+      reasoning: 'Reasoning & math'
+    },
+    useDesc: {
+      general: 'Fast, well-rounded assistants for everyday questions, ideas and explanations.',
+      arabic: 'The strongest Arabic understanding and writing, including formal and cultural topics.',
+      coding: 'Write, explain and fix code in Python, JavaScript, SQL and more.',
+      spreadsheets: 'Excel formulas, VBA macros, cleaning and analysing tables. Attach .xlsx or .csv files and ask about them.',
+      writing: 'Draft, edit and summarise Word documents, emails and reports. Attach .docx files to work on them.',
+      reasoning: 'Step-by-step thinking for math, logic and planning. Works best with “Think deeper” turned on.'
+    },
+    tabByo: 'Bring your own',
+    byo: {
+      title: 'Bring your own model',
+      intro: 'Already have a model, or found one elsewhere? Bayan runs any chat model in the GGUF format — the standard file format used by llama.cpp.',
+      s1t: 'Get a GGUF file',
+      s1d: 'Download a .gguf file from Hugging Face (search for the model name plus “GGUF”), or use one you already have, for example from LM Studio or a colleague.',
+      s2t: 'Pick the right size',
+      s2d: 'Q4_K_M is the best balance of size and quality. As a rule of thumb, the file should be smaller than your graphics memory — or under a third of your RAM if you have no graphics card.',
+      s3t: 'Import it',
+      s3d: 'Click “Import GGUF file” and select the file. Bayan uses it where it is — it isn’t copied, so keep the file in place.',
+      s4t: 'Start using it',
+      s4d: 'The model appears under Installed. Click Use, or pick it from the model menu at the top of any chat.',
+      tipsTitle: 'Good to know',
+      t1: 'Choose “Instruct” or “Chat” versions — base models don’t follow instructions well.',
+      t2: 'Only single-file GGUF models are supported. Multi-part files (…-00001-of-00002.gguf) and vision add-ons (mmproj) aren’t yet.',
+      t3: 'Files whose name contains “embed”, “bge” or “e5” are treated as document helpers instead of chat models.',
+      t4: 'Removing an imported model from Bayan never deletes your file.',
+      orSearch: 'Prefer not to hunt for files? Use “Search Hugging Face” to find and download GGUF models right inside Bayan.'
+    }
   },
   device: {
     title: 'My device',
@@ -226,6 +269,8 @@ export const en = {
     gpuHint: 'Turn off to run on the processor only.',
     think: 'Think deeper by default',
     thinkHint: 'Models that support it reason before answering. Slower, but more careful.',
+    fontSize: 'Text size',
+    fontSizeHint: 'Applies to chats, the guide and every page. You can also press Ctrl + and Ctrl −, or use the − 100% + buttons at the top of the window.',
     systemPrompt: 'Default instructions',
     systemPromptHint: 'Tells the model how to behave in every new chat in “Assistant” mode.',
     reset: 'Reset to default',

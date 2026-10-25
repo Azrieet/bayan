@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, Cpu, FileUp, Heart, Lock, Search } from 'lucide-react'
-import type { CatalogModel, HFFile, HFRepo } from '@shared/types'
+import { ChevronDown, Cpu, FileUp, Heart, LayoutGrid, Lightbulb, Lock, Search } from 'lucide-react'
+import { USE_CASES, type CatalogModel, type HFFile, type HFRepo, type UseCase } from '@shared/types'
 import { fitFor } from '@shared/fit'
 import { useApp } from '@/store'
 import { useT } from '@/i18n'
 import { errorText, fmtBytes, fmtNumber } from '@/lib/format'
-import { ModelActions, ModelCard, useModelState } from '@/components/ModelCard'
-import { Badge, Button, Card, cx, FitBadge, PageHeader, Section, Spinner, Tabs } from '@/components/ui'
+import { ModelActions, ModelCard, USE_ICONS, useModelState } from '@/components/ModelCard'
+import { Badge, Button, Card, cx, FitBadge, PageHeader, Section, Spinner, Tabs, pageWidth } from '@/components/ui'
 
 const api = () => window.bayan
-type Tab = 'recommended' | 'search' | 'installed'
+type Tab = 'recommended' | 'search' | 'installed' | 'byo'
 
 export function suggestedModels(catalog: CatalogModel[], tier: string | undefined) {
   const chat = catalog.filter((m) => m.kind === 'chat')
@@ -34,6 +34,15 @@ export function ModelsPage() {
     })
   }, [catalog, device])
   const helper = catalog.find((m) => m.kind === 'embedding')
+  const [use, setUse] = useState<UseCase | 'all'>('all')
+  const shown = useMemo(() => {
+    if (use === 'all') return chatCatalog
+    // Within a category, show what runs best on this device first.
+    const rank = { great: 0, ok: 1, tight: 2, 'too-big': 3 }
+    return chatCatalog
+      .filter((m) => m.uses.includes(use))
+      .sort((a, b) => rank[fitFor(a.sizeBytes, device)] - rank[fitFor(b.sizeBytes, device)] || a.sizeBytes - b.sizeBytes)
+  }, [chatCatalog, use, device])
 
   const importFile = async () => {
     try {
@@ -46,7 +55,7 @@ export function ModelsPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-8 py-10">
+      <div className="page-zoom mx-auto px-8 py-10" style={pageWidth('4xl')}>
         <PageHeader
           title={t('models.title')}
           subtitle={t('models.subtitle')}
@@ -63,12 +72,34 @@ export function ModelsPage() {
           items={[
             { id: 'recommended', label: t('models.tabRecommended') },
             { id: 'search', label: t('models.tabSearch') },
-            { id: 'installed', label: t('models.tabInstalled'), count: installed.length }
+            { id: 'installed', label: t('models.tabInstalled'), count: installed.length },
+            { id: 'byo', label: t('models.tabByo') }
           ]}
         />
 
         {tab === 'recommended' && (
           <>
+            <div className="mb-4 flex flex-wrap gap-2">
+              {(['all', ...USE_CASES] as const).map((u) => {
+                const Icon = u === 'all' ? LayoutGrid : USE_ICONS[u]
+                return (
+                  <button
+                    key={u}
+                    onClick={() => setUse(u)}
+                    className={cx(
+                      'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12.5px] transition-colors cursor-pointer',
+                      use === u ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line bg-panel text-muted hover:border-line-strong hover:text-fg'
+                    )}
+                  >
+                    <Icon className={cx('size-3.5', use === u && 'text-accent')} />
+                    {t(`models.uses.${u}`)}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mb-5 text-[12.5px] leading-relaxed text-faint">
+              {use === 'all' ? t('models.usesNote') : t(`models.useDesc.${use}`)}
+            </p>
             {!device && (
               <Card className="mb-6 flex items-center justify-between gap-4 p-4">
                 <div className="flex items-center gap-3 text-[13.5px] text-muted">
@@ -81,11 +112,12 @@ export function ModelsPage() {
               </Card>
             )}
             <div className="flex flex-col gap-3">
-              {chatCatalog.map((m) => (
+              {shown.map((m) => (
                 <ModelCard key={m.id} model={m} highlight={device && m.suggestedFor.includes(device.tier) ? t('models.forYou') : undefined} />
               ))}
+              {shown.length === 0 && <p className="py-10 text-center text-[13px] text-faint">{t('models.noneInCategory')}</p>}
             </div>
-            {helper && (
+            {helper && use === 'all' && (
               <Section title={t('models.helper')} description={t('models.helperDesc')}>
                 <ModelCard model={helper} />
               </Section>
@@ -99,6 +131,7 @@ export function ModelsPage() {
 
         {tab === 'search' && <HFSearch />}
         {tab === 'installed' && <InstalledList />}
+        {tab === 'byo' && <BringYourOwn onImport={() => void importFile()} onSearch={() => setTab('search')} />}
       </div>
     </div>
   )
@@ -222,6 +255,51 @@ function FileRow({ repo, file }: { repo: string; file: HFFile }) {
         </div>
       </div>
       <ModelActions compact repo={repo} file={file.path} sizeBytes={file.size} name={name} kind="chat" installed={installed} download={download} />
+    </div>
+  )
+}
+
+function BringYourOwn({ onImport, onSearch }: { onImport(): void; onSearch(): void }) {
+  const t = useT()
+  const steps = [1, 2, 3, 4]
+  return (
+    <div className="fade-up">
+      <Card className="p-6">
+        <h2 className="text-[17px] font-semibold">{t('models.byo.title')}</h2>
+        <p className="mt-2 max-w-2xl text-[13.5px] leading-relaxed text-muted">{t('models.byo.intro')}</p>
+        <ol className="mt-6 flex flex-col gap-4">
+          {steps.map((n) => (
+            <li key={n} className="flex gap-4">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[13px] font-semibold text-accent">{n}</span>
+              <div>
+                <div className="text-[14px] font-medium">{t(`models.byo.s${n}t`)}</div>
+                <div className="mt-1 text-[13px] leading-relaxed text-muted">{t(`models.byo.s${n}d`)}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button variant="primary" icon={<FileUp className="size-4" />} onClick={onImport}>
+            {t('models.import')}
+          </Button>
+          <Button icon={<Search className="size-4" />} onClick={onSearch}>
+            {t('models.tabSearch')}
+          </Button>
+        </div>
+      </Card>
+
+      <div className="mt-8" />
+      <Section title={t('models.byo.tipsTitle')}>
+        <div className="flex flex-col gap-2">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="flex items-start gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-[13px] leading-relaxed text-muted">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-accent" />
+              {t(`models.byo.t${n}`)}
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-[12.5px] text-faint">{t('models.byo.orSearch')}</p>
+      </Section>
     </div>
   )
 }

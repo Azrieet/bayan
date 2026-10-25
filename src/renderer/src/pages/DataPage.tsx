@@ -4,7 +4,7 @@ import type { DataSummary, NetEvent } from '@shared/types'
 import { useApp } from '@/store'
 import { useLang, useT } from '@/i18n'
 import { errorText, fmtBytes } from '@/lib/format'
-import { Badge, Button, Card, cx, Modal, Section, Toggle } from '@/components/ui'
+import { Badge, Button, Card, cx, Modal, Section, Toggle, pageWidth } from '@/components/ui'
 
 const api = () => window.bayan
 
@@ -46,7 +46,7 @@ export function DataPage() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-4xl px-8 py-10">
+      <div className="page-zoom mx-auto px-8 py-10" style={pageWidth('4xl')}>
         {/* Hero */}
         <div className="relative mb-10 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-accent/15 via-panel to-panel p-8">
           <div className="pointer-events-none absolute -top-20 end-0 size-72 rounded-full bg-accent/15 blur-3xl" />

@@ -121,7 +121,7 @@ export function ChatView() {
           <div className="flex flex-col items-center gap-3 text-accent">
             <FileText className="size-10" />
             <span className="text-[15px] font-medium">{t('chat.dropHere')}</span>
-            <span className="text-[12px] text-muted">PDF · DOCX · TXT · MD</span>
+            <span className="text-[12px] text-muted">PDF · DOCX · XLSX · CSV · TXT · MD</span>
           </div>
         </div>
       )}
@@ -129,7 +129,9 @@ export function ChatView() {
       <Modal open={!!citation} onClose={() => setCitation(null)} title={citation ? `[${citation.n}] ${citation.docName}` : ''}>
         {citation && (
           <>
-            {citation.page && <div className="mb-2 text-[12px] text-faint">{t('chat.page', { n: citation.page })}</div>}
+            {(citation.page || citation.section) && (
+              <div className="mb-2 text-[12px] text-faint">{citation.page ? t('chat.page', { n: citation.page }) : citation.section}</div>
+            )}
             <p dir="auto" className="selectable max-h-80 overflow-y-auto whitespace-pre-wrap text-[14px] leading-relaxed text-muted">
               {citation.excerpt}…
             </p>
@@ -378,11 +380,18 @@ function Composer({ docs }: { docs: DocInfo[] }) {
   const area = useRef<HTMLTextAreaElement>(null)
 
   useLayoutEffect(() => {
-    const el = area.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 220)}px`
-  }, [text])
+    const fit = () => {
+      const el = area.current
+      if (!el) return
+      el.style.height = 'auto'
+      el.style.height = `${Math.min(el.scrollHeight, 220)}px`
+      el.style.overflowY = el.scrollHeight > 220 ? 'auto' : 'hidden'
+    }
+    fit()
+    // The text size is applied by the parent after this runs, so measure again next frame.
+    const raf = requestAnimationFrame(fit)
+    return () => cancelAnimationFrame(raf)
+  }, [text, settings?.chatFontSize])
 
   useEffect(() => {
     area.current?.focus()
@@ -457,7 +466,7 @@ function Composer({ docs }: { docs: DocInfo[] }) {
               }
             }}
             placeholder={pendingDocs.length ? t('chat.placeholderDocs') : t('chat.placeholder')}
-            className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] leading-relaxed outline-none placeholder:text-faint"
+            className="chat-text block w-full resize-none bg-transparent px-4 pt-3.5 pb-2 leading-relaxed outline-none placeholder:text-faint"
           />
           <div className="flex items-center justify-between px-2 pb-2">
             <div className="flex items-center gap-0.5">

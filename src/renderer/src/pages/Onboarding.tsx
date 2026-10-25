@@ -4,9 +4,11 @@ import { useApp, type Page } from '@/store'
 import { useLang, useT } from '@/i18n'
 import { errorText, fmtBytes } from '@/lib/format'
 import { Logo } from '@/components/Logo'
+import { MadeBy } from '@/components/MadeBy'
+import { TextZoom } from '@/components/TextZoom'
 import { ModelActions, ModelCard, useModelState } from '@/components/ModelCard'
 import { Scanning, SpecGrid, TierHero, TipList } from '@/components/DeviceSummary'
-import { Button, cx, Progress, Spinner } from '@/components/ui'
+import { Button, cx, pageWidth, Progress, Spinner } from '@/components/ui'
 import { suggestedModels } from './ModelsPage'
 
 const STEPS = ['welcome', 'device', 'model', 'ready'] as const
@@ -25,9 +27,14 @@ export function Onboarding() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="drag h-10 shrink-0" />
+      <div className="drag flex h-10 shrink-0 items-center justify-end" style={{ paddingRight: 140 }}>
+        <TextZoom />
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full max-w-3xl flex-col px-8 pb-10">
+        <div
+          className="page-zoom mx-auto flex flex-col px-8 pb-10"
+          style={{ ...pageWidth('3xl'), minHeight: 'calc(100% / var(--ui-zoom, 1))' }}
+        >
           {/* Stepper */}
           <div className="mb-10 flex items-center justify-center gap-3">
             {STEPS.map((s, i) => (
@@ -74,6 +81,9 @@ export function Onboarding() {
                 <Next className="size-4" />
               </Button>
             )}
+          </div>
+          <div className="mt-8 flex justify-center">
+            <MadeBy />
           </div>
         </div>
       </div>

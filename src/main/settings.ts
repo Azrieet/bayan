@@ -16,7 +16,8 @@ function defaults(): Stored {
     contextSize: 0,
     gpuMode: 'auto',
     think: false,
-    systemPrompt: DEFAULT_SYSTEM_PROMPT
+    systemPrompt: DEFAULT_SYSTEM_PROMPT,
+    chatFontSize: 15
   }
 }
 

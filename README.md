@@ -33,8 +33,10 @@ npm run build      # bundle main, preload and UI into out/
 npm start          # run the built app
 npm run typecheck
 npm run e2e        # drive the built app end to end (downloads a 0.6B test model)
-npm run dist       # build the Windows installer into release/
+npm run dist       # build the Windows installer and portable exe into release/
 ```
+
+**Signing:** builds are unsigned unless a code-signing certificate is provided through environment variables. Unsigned builds trigger the Windows SmartScreen warning. See [docs/SIGNING.md](docs/SIGNING.md).
 
 > npm 11+ may skip install scripts. If `node_modules/electron/dist` is missing after installing, run `node node_modules/electron/install.js`.
 

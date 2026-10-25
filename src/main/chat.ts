@@ -271,7 +271,7 @@ export function conversationToMarkdown(c: Conversation): string {
     if (m.attachments?.length) lines.push(`📎 ${m.attachments.map((a) => a.name).join(', ')}`, '')
     lines.push(m.content || (m.error ? `_(error: ${m.error})_` : ''), '')
     if (m.sources?.length) {
-      lines.push(...m.sources.map((s) => `> [${s.n}] ${s.docName}${s.page ? ` — p. ${s.page}` : ''}`), '')
+      lines.push(...m.sources.map((s) => `> [${s.n}] ${s.docName}${s.page ? ` — p. ${s.page}` : s.section ? ` — ${s.section}` : ''}`), '')
     }
   }
   return lines.join('\n')

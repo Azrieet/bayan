@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { CircleAlert, Info } from 'lucide-react'
-import { useApp } from './store'
+import { CHAT_FONT, useApp } from './store'
 import { ChatView } from './components/ChatView'
 import { Logo } from './components/Logo'
 import { Sidebar } from './components/Sidebar'
@@ -31,6 +31,28 @@ export function App() {
     document.documentElement.lang = settings.lang
     document.documentElement.dir = settings.lang === 'ar' ? 'rtl' : 'ltr'
   }, [settings?.lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const size = settings?.chatFontSize ?? CHAT_FONT.default
+    // Chats grow their text; every other page scales by the same ratio.
+    document.documentElement.style.setProperty('--chat-font', `${size}px`)
+    document.documentElement.style.setProperty('--ui-zoom', String(size / CHAT_FONT.default))
+  }, [settings?.chatFontSize])
+
+  // Ctrl + / Ctrl − / Ctrl 0 change the text size on every page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const zoom = useApp.getState().zoomChat
+      if (e.key === '=' || e.key === '+') zoom(1)
+      else if (e.key === '-' || e.key === '_') zoom(-1)
+      else if (e.key === '0') zoom(0)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   if (!booted || !settings) {
     return (

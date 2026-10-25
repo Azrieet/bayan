@@ -52,8 +52,11 @@ interface AppState {
   openConversation(id: string): Promise<void>
   newConversation(temporary?: boolean): Promise<void>
   send(text: string): Promise<void>
+  zoomChat(step: 1 | -1 | 0): void
   showToast(text: string, kind?: Toast['kind']): void
 }
+
+export const CHAT_FONT = { min: 12, max: 24, default: 15 }
 
 const api = () => window.bayan
 
@@ -139,6 +142,12 @@ export const useApp = create<AppState>((set, get) => ({
     const optimistic: Message = { id: `tmp-${Date.now()}`, role: 'user', content: text, createdAt: new Date().toISOString() }
     set({ conv: { ...conv, messages: [...conv.messages, optimistic] } })
     await api().sendMessage({ convId: conv.id, text })
+  },
+
+  zoomChat(step) {
+    const current = get().settings?.chatFontSize ?? CHAT_FONT.default
+    const next = step === 0 ? CHAT_FONT.default : Math.min(CHAT_FONT.max, Math.max(CHAT_FONT.min, current + step))
+    if (next !== current) void get().patchSettings({ chatFontSize: next })
   },
 
   showToast(text, kind = 'info') {

@@ -23,7 +23,16 @@ interface DocData {
   vectors?: Float32Array[] | null
 }
 
-const SUPPORTED: Record<string, DocInfo['type']> = { '.pdf': 'pdf', '.docx': 'docx', '.txt': 'txt', '.md': 'md' }
+const SUPPORTED: Record<string, DocInfo['type']> = {
+  '.pdf': 'pdf',
+  '.docx': 'docx',
+  '.xlsx': 'xlsx',
+  '.csv': 'csv',
+  '.txt': 'txt',
+  '.md': 'md'
+}
+const isTable = (type: DocInfo['type']) => type === 'xlsx' || type === 'csv'
+const MAX_SHEET_ROWS = 20_000
 const FULL_TEXT_TOKENS = 2500
 
 const docs = new Map<string, DocData>()
@@ -105,17 +114,18 @@ export async function addDocuments(convId: string, filePaths: string[], temporar
 async function ingest(d: DocData, filePath: string): Promise<void> {
   emit({ type: 'doc', doc: d.info })
   try {
-    const pages = await extract(filePath, d.info.type)
+    const { pages, sections } = await extract(filePath, d.info.type)
     const fullText = pages.map((p) => p.text).join('\n\n').trim()
     if (!fullText) throw new Error('NO_TEXT')
 
-    const chunks = chunkPages(pages)
+    const chunks = isTable(d.info.type) ? chunkTables(pages, sections) : chunkPages(pages)
     const embedder = await getModel(EMBEDDING_MODEL_ID)
     const vectors = embedder ? await embedTexts(embedder, chunks.map((c) => c.text)) : null
     const tokens = countTokens(fullText)
 
     Object.assign(d.info, {
       pages: pages.length,
+      sections,
       chunks: chunks.length,
       tokens,
       mode: tokens <= FULL_TEXT_TOKENS ? 'full' : vectors ? 'semantic' : 'keyword',
@@ -138,7 +148,25 @@ async function ingest(d: DocData, filePath: string): Promise<void> {
   emit({ type: 'doc', doc: d.info })
 }
 
-async function extract(filePath: string, type: DocInfo['type']): Promise<Chunk[]> {
+async function extract(filePath: string, type: DocInfo['type']): Promise<{ pages: Chunk[]; sections?: string[] }> {
+  if (type === 'xlsx') {
+    // Each sheet becomes one "page": rows on their own lines, cells separated by " | ".
+    const { default: readXlsxFile } = await import('read-excel-file/node')
+    const sheets = await readXlsxFile(filePath)
+    const cell = (v: unknown) => (v === null || v === undefined ? '' : v instanceof Date ? v.toISOString().slice(0, 10) : String(v))
+    return {
+      pages: sheets.map((s, i) => ({
+        page: i + 1,
+        text: s.data
+          .slice(0, MAX_SHEET_ROWS)
+          .map((row) => row.map(cell))
+          .filter((row) => row.some((c) => c.trim()))
+          .map((row) => row.join(' | '))
+          .join('\n')
+      })),
+      sections: sheets.map((s) => s.sheet)
+    }
+  }
   if (type === 'pdf') {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
     const data = new Uint8Array(await readFile(filePath))
@@ -153,15 +181,38 @@ async function extract(filePath: string, type: DocInfo['type']): Promise<Chunk[]
       pages.push({ page: i, text: tidy(pdfLines(items).join('\n')) })
     }
     await task.destroy()
-    return pages
+    return { pages }
   }
   if (type === 'docx') {
     const mammoth = await import('mammoth')
     const { value } = await mammoth.extractRawText({ path: filePath })
-    return [{ page: 1, text: tidy(value) }]
+    return { pages: [{ page: 1, text: tidy(value) }] }
   }
   const raw = await readFile(filePath, 'utf8')
-  return [{ page: 1, text: tidy(raw.replace(/^﻿/, '')) }]
+  return { pages: [{ page: 1, text: tidy(raw.replace(/^﻿/, '')) }] }
+}
+
+/** Splits tables into groups of rows, repeating the header row so every chunk stays readable. */
+function chunkTables(pages: Chunk[], sections?: string[]): Chunk[] {
+  const out: Chunk[] = []
+  for (const { page, text } of pages) {
+    const lines = text.split('\n').filter((l) => l.trim())
+    if (!lines.length) continue
+    const prefix = `${sections ? `Sheet: ${sections[page - 1]}\n` : ''}${lines[0]}`
+    let rows: string[] = []
+    let size = 0
+    for (const line of lines.slice(1)) {
+      if (rows.length && size + line.length > CHUNK_CHARS) {
+        out.push({ page, text: `${prefix}\n${rows.join('\n')}` })
+        rows = []
+        size = 0
+      }
+      rows.push(line)
+      size += line.length + 1
+    }
+    out.push({ page, text: rows.length ? `${prefix}\n${rows.join('\n')}` : prefix })
+  }
+  return out
 }
 
 // ---------- PDF text reconstruction ----------
@@ -349,7 +400,9 @@ export async function retrieve(convId: string, question: string, budgetTokens: n
   if (!ready.length) return null
   for (const d of ready) await loadData(d)
 
-  const pageLabel = (d: DocData, page: number) => (d.info.type === 'pdf' ? `${d.info.name} — p. ${page}` : d.info.name)
+  const sheetOf = (d: DocData, page: number) => d.info.sections?.[page - 1]
+  const pageLabel = (d: DocData, page: number) =>
+    d.info.type === 'pdf' ? `${d.info.name} — p. ${page}` : sheetOf(d, page) ? `${d.info.name} — ${sheetOf(d, page)}` : d.info.name
   const totalTokens = ready.reduce((a, d) => a + d.info.tokens, 0)
 
   // Small enough: give the model the whole documents.
@@ -357,7 +410,8 @@ export async function retrieve(convId: string, question: string, budgetTokens: n
     const blocks = ready.map((d, i) => ({
       n: i + 1,
       label: d.info.name,
-      text: joinChunks(d.chunks!)
+      // Tables are given as-is (row chunks repeat their header); prose is stitched back together.
+      text: isTable(d.info.type) ? d.chunks!.map((c) => c.text).join('\n\n') : joinChunks(d.chunks!)
     }))
     const sources = ready.map((d, i) => ({
       n: i + 1,
@@ -394,7 +448,14 @@ export async function retrieve(convId: string, question: string, budgetTokens: n
     used += t
     const n = blocks.length + 1
     blocks.push({ n, label: pageLabel(x.d, x.c.page), text: x.c.text })
-    sources.push({ n, docId: x.d.info.id, docName: x.d.info.name, page: x.d.info.type === 'pdf' ? x.c.page : undefined, excerpt: x.c.text.slice(0, 280) })
+    sources.push({
+      n,
+      docId: x.d.info.id,
+      docName: x.d.info.name,
+      page: x.d.info.type === 'pdf' ? x.c.page : undefined,
+      section: sheetOf(x.d, x.c.page),
+      excerpt: x.c.text.slice(0, 280)
+    })
   }
   return blocks.length ? { blocks, sources } : null
 }
