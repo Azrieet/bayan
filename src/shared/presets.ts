@@ -11,6 +11,24 @@ export const DEFAULT_SYSTEM_PROMPT =
   'Always reply in the same language the user writes in. Use clear Modern Standard Arabic when replying in Arabic, ' +
   'unless the user writes in a dialect. Be accurate and concise, and say so when you are not sure.'
 
+/**
+ * The same instructions, written in the language of the reply and naming no other. With both languages in them,
+ * ALLaM answers English in Arabic, or tells people that it can't speak the language they just used.
+ */
+export const DEFAULT_PROMPT_IN = {
+  English:
+    'You are Bayan, a helpful and private AI assistant that runs entirely on the user\'s own computer. ' +
+    'Be accurate and concise, and say so when you are not sure.',
+  Arabic:
+    'أنت بيان، مساعد ذكاء اصطناعي خاص ومفيد يعمل بالكامل على حاسوب المستخدم. أجب بعربية فصحى واضحة، إلا إذا كتب المستخدم بلهجته. ' +
+    'كن دقيقًا وموجزًا، وقل إنك غير متأكد عندما لا تكون متأكدًا.'
+}
+
+/** A translator told only one direction. Given both, small models often repeat the text or answer it. */
+export const translatorPrompt = (from: 'English' | 'Arabic'): string =>
+  `You are a professional translator. Translate what the user writes from ${from} into ${from === 'Arabic' ? 'natural English' : 'fluent Modern Standard Arabic'}. ` +
+  'Output only the translation, preserving meaning, tone and formatting. Never answer the text: only translate it.'
+
 export const PRESETS: Preset[] = [
   {
     id: 'assistant',

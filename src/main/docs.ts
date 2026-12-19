@@ -2,7 +2,7 @@ import { readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import type { DocInfo, Source } from '@shared/types'
 import { EMBEDDING_MODEL_ID } from './catalog'
-import { emit, newId } from './events'
+import { emit, isSafeId, newId } from './events'
 import { countTokens, embedTexts } from './llm'
 import { getModel } from './models'
 import { paths, readJson, writeJson } from './paths'
@@ -10,6 +10,7 @@ import { paths, readJson, writeJson } from './paths'
 // Chat with documents: extract text → split into chunks → index (meaning vectors when the
 // document helper model is installed, keyword search otherwise) → retrieve for each question.
 // Documents attached to temporary chats stay in memory and never touch the disk.
+// A skill can have documents too; their conversationId is then the id of the skill.
 
 interface Chunk {
   page: number
@@ -33,6 +34,7 @@ const SUPPORTED: Record<string, DocInfo['type']> = {
 }
 const isTable = (type: DocInfo['type']) => type === 'xlsx' || type === 'csv'
 const MAX_SHEET_ROWS = 20_000
+const MAX_DOC_BYTES = 100 * 1024 ** 2
 const FULL_TEXT_TOKENS = 2500
 
 const docs = new Map<string, DocData>()
@@ -73,7 +75,7 @@ export async function allDocuments(): Promise<DocInfo[]> {
 export async function removeDocument(id: string): Promise<void> {
   const d = docs.get(id)
   docs.delete(id)
-  if (!d?.temporary) await rm(docDir(id), { recursive: true, force: true })
+  if (!d?.temporary && isSafeId(id)) await rm(docDir(id), { recursive: true, force: true })
 }
 
 export async function removeDocumentsFor(convId: string): Promise<void> {
@@ -114,38 +116,100 @@ export async function addDocuments(convId: string, filePaths: string[], temporar
 async function ingest(d: DocData, filePath: string): Promise<void> {
   emit({ type: 'doc', doc: d.info })
   try {
+    if (d.info.sizeBytes > MAX_DOC_BYTES) throw new Error('DOC_TOO_BIG')
     const { pages, sections } = await extract(filePath, d.info.type)
     const fullText = pages.map((p) => p.text).join('\n\n').trim()
     if (!fullText) throw new Error('NO_TEXT')
 
-    const chunks = isTable(d.info.type) ? chunkTables(pages, sections) : chunkPages(pages)
-    const embedder = await getModel(EMBEDDING_MODEL_ID)
-    const vectors = embedder ? await embedTexts(embedder, chunks.map((c) => c.text)) : null
-    const tokens = countTokens(fullText)
-
-    Object.assign(d.info, {
-      pages: pages.length,
-      sections,
-      chunks: chunks.length,
-      tokens,
-      mode: tokens <= FULL_TEXT_TOKENS ? 'full' : vectors ? 'semantic' : 'keyword',
-      status: 'ready'
-    } satisfies Partial<DocInfo>)
-    d.chunks = chunks
-    d.vectors = vectors
-
-    if (!d.temporary && docs.has(d.info.id)) {
-      const dir = docDir(d.info.id)
-      await mkdir(dir, { recursive: true })
-      await writeJson(join(dir, 'chunks.json'), { chunks })
-      if (vectors) await writeFile(join(dir, 'vectors.bin'), packVectors(vectors))
-      await writeJson(join(dir, 'meta.json'), d.info)
-    }
+    await index(d, isTable(d.info.type) ? chunkTables(pages, sections) : chunkPages(pages), countTokens(fullText))
+    Object.assign(d.info, { pages: pages.length, sections } satisfies Partial<DocInfo>)
+    if (!d.temporary && docs.has(d.info.id)) await store(d)
   } catch (err) {
     d.info.status = 'error'
     d.info.error = (err as Error).message
   }
   emit({ type: 'doc', doc: d.info })
+}
+
+async function index(d: DocData, chunks: Chunk[], tokens: number): Promise<void> {
+  const embedder = await getModel(EMBEDDING_MODEL_ID)
+  // Smart search is a bonus: if its model can't run (say, no memory left), keyword search still works.
+  d.vectors = embedder ? await embedTexts(embedder, chunks.map((c) => c.text)).catch(() => null) : null
+  d.chunks = chunks
+  Object.assign(d.info, {
+    chunks: chunks.length,
+    tokens,
+    mode: tokens <= FULL_TEXT_TOKENS ? 'full' : d.vectors ? 'semantic' : 'keyword',
+    status: 'ready'
+  } satisfies Partial<DocInfo>)
+}
+
+async function store(d: DocData): Promise<void> {
+  const dir = docDir(d.info.id)
+  await mkdir(dir, { recursive: true })
+  await writeJson(join(dir, 'chunks.json'), { chunks: d.chunks })
+  if (d.vectors) await writeFile(join(dir, 'vectors.bin'), packVectors(d.vectors))
+  await writeJson(join(dir, 'meta.json'), d.info)
+}
+
+// ---------- Files saved with a skill ----------
+
+const MAX_SKILL_FILES = 20
+
+/** Gives a skill exactly these documents. New ones are copied from the editor, or from the skill it is a copy of. */
+export async function setSkillFiles(skillId: string, ids: string[]): Promise<void> {
+  await scan()
+  const before = await listDocuments(skillId)
+  for (const id of ids.slice(0, MAX_SKILL_FILES)) {
+    const from = docs.get(id)
+    if (from?.info.status !== 'ready' || from.info.conversationId === skillId) continue
+    await loadData(from)
+    const copy: DocData = { ...from, temporary: false, info: { ...from.info, id: newId(), conversationId: skillId, skill: true } }
+    await store(copy)
+    docs.set(copy.info.id, copy)
+  }
+  for (const d of before) if (!ids.includes(d.id)) await removeDocument(d.id)
+}
+
+/** Forgets files picked in the editor. Saved ones are never touched. */
+export async function discardDraft(draft: string): Promise<void> {
+  for (const d of [...docs.values()]) if (d.temporary && d.info.conversationId === draft) docs.delete(d.info.id)
+}
+
+export interface PackedFile {
+  name: string
+  type: DocInfo['type']
+  sizeBytes: number
+  pages: number
+  sections?: string[]
+  chunks: Chunk[]
+}
+
+export async function packSkillFiles(skillId: string): Promise<PackedFile[]> {
+  const out: PackedFile[] = []
+  for (const { id } of await listDocuments(skillId)) {
+    const d = docs.get(id)!
+    await loadData(d)
+    const { name, type, sizeBytes, pages, sections } = d.info
+    out.push({ name, type, sizeBytes, pages, sections, chunks: d.chunks! })
+  }
+  return out
+}
+
+/** From a skill somebody shared, so nothing in it is taken for granted. */
+export async function unpackSkillFiles(skillId: string, files: unknown): Promise<void> {
+  if (!Array.isArray(files)) return
+  await scan()
+  for (const f of (files as Partial<PackedFile>[]).slice(0, MAX_SKILL_FILES)) {
+    if (!Array.isArray(f?.chunks)) continue
+    const chunks = f.chunks.map(cleanChunk).filter((c) => c.text.trim())
+    const info = cleanInfo({ ...f, id: newId(), conversationId: skillId, addedAt: new Date().toISOString() } as unknown as DocInfo)
+    if (!info || !chunks.length) continue
+    const d: DocData = { info: { ...info, skill: true }, temporary: false }
+    await index(d, chunks, countTokens(chunks.map((c) => c.text).join('\n')))
+    await store(d)
+    docs.set(info.id, d)
+  }
 }
 
 async function extract(filePath: string, type: DocInfo['type']): Promise<{ pages: Chunk[]; sections?: string[] }> {
@@ -429,7 +493,7 @@ export async function retrieve(convId: string, question: string, budgetTokens: n
 
   let qvec: Float32Array | null = null
   const embedder = all.some((x) => x.v) ? await getModel(EMBEDDING_MODEL_ID) : undefined
-  if (embedder) qvec = (await embedTexts(embedder, [question]))[0]
+  if (embedder) qvec = await embedTexts(embedder, [question]).then((v) => v[0]).catch(() => null)
 
   const scored = all
     .map((x, i) => ({
@@ -462,23 +526,47 @@ export async function retrieve(convId: string, question: string, budgetTokens: n
 
 // ---------- Backup helpers ----------
 
+/** Files of skills are left out: they travel with their skill. */
 export async function exportDocs(): Promise<{ info: DocInfo; chunks: Chunk[]; vectors?: string }[]> {
   const out = []
-  for (const d of [...docs.values()].filter((x) => !x.temporary && x.info.status === 'ready')) {
+  for (const d of [...docs.values()].filter((x) => !x.temporary && !x.info.skill && x.info.status === 'ready')) {
     await loadData(d)
     out.push({ info: d.info, chunks: d.chunks!, vectors: d.vectors ? packVectors(d.vectors).toString('base64') : undefined })
   }
   return out
 }
 
+const cleanChunk = (c: Partial<Chunk> | undefined): Chunk => ({ page: Number(c?.page) || 1, text: String(c?.text ?? '').slice(0, 20_000) })
+
+/** A backup could have been edited by anyone, so its ids are checked before they become folder names. */
+function cleanInfo(i: DocInfo | undefined): DocInfo | null {
+  if (!i || !isSafeId(i.id) || !isSafeId(i.conversationId) || !Object.values(SUPPORTED).includes(i.type)) return null
+  return {
+    id: i.id,
+    conversationId: i.conversationId,
+    name: basename(String(i.name ?? '')).slice(0, 200),
+    type: i.type,
+    sizeBytes: Number(i.sizeBytes) || 0,
+    pages: Number(i.pages) || 1,
+    sections: Array.isArray(i.sections) ? i.sections.map(String) : undefined,
+    chunks: Number(i.chunks) || 0,
+    tokens: Number(i.tokens) || 0,
+    mode: ['full', 'semantic', 'keyword'].includes(i.mode) ? i.mode : 'keyword',
+    addedAt: typeof i.addedAt === 'string' ? i.addedAt : new Date().toISOString(),
+    status: 'ready'
+  }
+}
+
 export async function importDoc(entry: { info: DocInfo; chunks: Chunk[]; vectors?: string }): Promise<boolean> {
   await scan()
-  if (docs.has(entry.info.id)) return false
-  const dir = docDir(entry.info.id)
+  const info = cleanInfo(entry?.info)
+  if (!info || docs.has(info.id) || !Array.isArray(entry.chunks)) return false
+  const chunks = entry.chunks.map(cleanChunk)
+  const dir = docDir(info.id)
   await mkdir(dir, { recursive: true })
-  await writeJson(join(dir, 'chunks.json'), { chunks: entry.chunks })
-  if (entry.vectors) await writeFile(join(dir, 'vectors.bin'), Buffer.from(entry.vectors, 'base64'))
-  await writeJson(join(dir, 'meta.json'), entry.info)
-  docs.set(entry.info.id, { info: entry.info, temporary: false })
+  await writeJson(join(dir, 'chunks.json'), { chunks })
+  if (typeof entry.vectors === 'string') await writeFile(join(dir, 'vectors.bin'), Buffer.from(entry.vectors, 'base64'))
+  await writeJson(join(dir, 'meta.json'), info)
+  docs.set(info.id, { info, temporary: false })
   return true
 }

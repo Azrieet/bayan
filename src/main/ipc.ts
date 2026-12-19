@@ -4,17 +4,31 @@ import { CATALOG } from './catalog'
 import * as chat from './chat'
 import * as data from './data'
 import { checkDevice, getDevice } from './device'
+import { getNewModels, refreshNewModels } from './discover'
 import * as docs from './docs'
+import { isSafeId } from './events'
+import { getKillSwitchInfo, killSwitch } from './kill'
+import { openGeneratedFile, saveGeneratedFile } from './files'
 import { getEngineStatus, loadChatModel, unloadChat } from './llm'
 import * as models from './models'
 import { clearNetLog, getNetLog } from './net'
 import { getSettings, updateSettings } from './settings'
+import * as skills from './skills'
 
 const EXTERNAL_OK = [
   /^https:\/\/([\w-]+\.)*huggingface\.co\//,
   /^https:\/\/www\.(nvidia|amd|intel)\.com\//,
-  /^https:\/\/(www\.)?azrieet\.tv(\/|$)/
+  /^https:\/\/linktr\.ee\/Azrieet$/
 ]
+
+async function pickFiles(): Promise<string[]> {
+  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const res = await dialog.showOpenDialog(win, {
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'Documents', extensions: ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md'] }]
+  })
+  return res.canceled ? [] : res.filePaths
+}
 
 async function temporary(convId: string): Promise<boolean> {
   return Boolean((await chat.getConversation(convId))?.temporary)
@@ -30,6 +44,7 @@ const api: BayanApi = {
     if ((patch.gpuMode && patch.gpuMode !== before.gpuMode) || (patch.contextSize !== undefined && patch.contextSize !== before.contextSize)) {
       const status = getEngineStatus()
       if (status.modelId) {
+        await chat.stopAndWait()
         const m = await models.getModel(status.modelId)
         await unloadChat()
         if (m) void loadChatModel(m)
@@ -42,6 +57,8 @@ const api: BayanApi = {
   checkDevice,
 
   getCatalog: async () => CATALOG,
+  getNewModels,
+  refreshNewModels,
   listModels: models.listModels,
   importModel: models.importModel,
   deleteModel: models.deleteModel,
@@ -57,6 +74,8 @@ const api: BayanApi = {
   loadModel: async (id) => {
     const m = await models.getModel(id)
     if (!m || m.kind !== 'chat') throw new Error('NO_MODEL')
+    // A reply can't go on without the model that is writing it.
+    if (getEngineStatus().modelId !== id) await chat.stopAndWait()
     return loadChatModel(m)
   },
   unloadModel: unloadChat,
@@ -78,17 +97,24 @@ const api: BayanApi = {
   stopGeneration: async () => chat.stopGeneration(),
 
   pickDocuments: async (convId) => {
-    const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
-    const res = await dialog.showOpenDialog(win, {
-      properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Documents', extensions: ['pdf', 'docx', 'xlsx', 'csv', 'txt', 'md'] }]
-    })
-    if (res.canceled) return []
-    return docs.addDocuments(convId, res.filePaths, await temporary(convId))
+    return docs.addDocuments(convId, await pickFiles(), await temporary(convId))
   },
   addDocuments: async (convId, paths) => docs.addDocuments(convId, paths, await temporary(convId)),
   listDocuments: docs.listDocuments,
   removeDocument: docs.removeDocument,
+
+  listSkills: skills.listSkills,
+  saveSkill: skills.saveSkill,
+  deleteSkill: skills.deleteSkill,
+  exportSkill: skills.exportSkill,
+  importSkill: skills.importSkill,
+  pickSkillLogo: skills.pickSkillLogo,
+  pickSkillTemplate: skills.pickSkillTemplate,
+  pickSkillFiles: async (draft) => (isSafeId(draft) ? docs.addDocuments(draft, await pickFiles(), true) : []),
+  listSkillFiles: docs.listDocuments,
+  discardSkillFiles: docs.discardDraft,
+  openGeneratedFile,
+  saveGeneratedFile,
 
   getDataSummary: data.getDataSummary,
   openDataFolder: data.openDataFolder,
@@ -99,6 +125,8 @@ const api: BayanApi = {
   deleteAllData: data.deleteAllData,
   getNetLog,
   clearNetLog,
+  getKillSwitchInfo,
+  killSwitch,
 
   openExternal: async (url) => {
     if (EXTERNAL_OK.some((re) => re.test(url))) await shell.openExternal(url)
@@ -108,6 +136,10 @@ const api: BayanApi = {
 export function registerIpc(): void {
   for (const name of API_METHODS) {
     const fn = api[name] as (...args: unknown[]) => Promise<unknown>
-    ipcMain.handle(`bayan:${name}`, (_e, ...args: unknown[]) => fn(...args))
+    ipcMain.handle(`bayan:${name}`, (e, ...args: unknown[]) => {
+      // Only Bayan's own page may call in, never a frame inside it.
+      if (!e.senderFrame || e.senderFrame !== e.sender.mainFrame) throw new Error('NOT_ALLOWED')
+      return fn(...args)
+    })
   }
 }

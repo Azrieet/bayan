@@ -2,7 +2,7 @@
 
 Bayan (بيان) is a private AI assistant for **Arabic and English** that runs **entirely on your computer**. It uses free, open models from [Hugging Face](https://huggingface.co) and keeps your chats and documents on your own device.
 
-> **Own your data.** Bayan has no accounts, no cloud and no tracking. The only time it goes online is when *you* search for or download a model, and every one of those connections is listed on the **Your data** page.
+> **Own your data.** Bayan has no accounts, no cloud and no tracking. The only time it goes online is when *you* search for a model, check for new ones or download one, and every one of those connections is listed on the **Your data** page.
 
 ---
 
@@ -12,7 +12,7 @@ Bayan (بيان) is a private AI assistant for **Arabic and English** that runs 
 
 | | Minimum | Recommended |
 |---|---|---|
-| System | Windows 10 or 11 (64-bit) | Windows 11 |
+| System | Windows 10 or 11 (64-bit), or Ubuntu 22.04, Debian 12 or Mint 21 | Windows 11 |
 | Memory (RAM) | 8 GB | 16 GB or more |
 | Disk space | 3 GB free | 10 GB or more |
 | Graphics card | Not required | NVIDIA, AMD or Intel Arc with 6 GB+ of memory |
@@ -23,6 +23,8 @@ Bayan (بيان) is a private AI assistant for **Arabic and English** that runs 
 2. If Windows shows *"Windows protected your PC"*, click **More info**, then **Run anyway**. This appears because the installer isn't code-signed yet.
 3. Choose where to install, then click **Install**.
 4. Open Bayan from the Start menu or the desktop shortcut.
+
+**On Linux** (beta): open `bayan_0.1.0_amd64.deb` to install it, or run `sudo apt install ./bayan_0.1.0_amd64.deb` in the folder you downloaded it to. To remove it, run `sudo apt remove bayan`. The Linux version has not yet been tested on a real Linux computer, so please report problems.
 
 The installer contains **no AI models**, which keeps it small. You download one model during setup (step 3 below).
 
@@ -91,10 +93,19 @@ Find the section that matches your machine. You only need to do this once.
 
 Open **Models** in the sidebar. There are four tabs:
 
-- **Recommended**: hand-picked models, with the best one for your device at the top.
+- **Recommended**: hand-picked models, with the best one for your device at the top. This is also where you check for new models (see below).
 - **Search Hugging Face**: find any GGUF model. Open a result to see its files.
 - **Installed**: everything on your computer, including imported files.
 - **Bring your own**: step-by-step help for adding a GGUF file you already have (see below).
+
+### New models
+
+Open **Models → Recommended** and click **Check for new models**. Bayan asks Hugging Face what well-known makers such as Qwen, Google, IBM and Mistral released in the past year, and lists the newest first. The next time you check, anything that wasn't there before is marked **New**.
+
+- Only models that Bayan's engine can run are offered. If a model needs a newer version of Bayan, its name is shown below the list.
+- Models that are too big for your computer are counted, but not shown.
+- Bayan has not tested these models, so they have no ratings. **Supports Arabic** means that the makers say so.
+- Bayan never checks by itself. It only happens when you click the button.
 
 **Pick by what you want to do.** On the Recommended tab, the category buttons filter models by what they're especially good at. Every model can still chat about anything.
 
@@ -103,6 +114,8 @@ Open **Models** in the sidebar. There are four tabs:
 | Everyday | Daily questions, ideas, explanations | Qwen3 1.7B / 4B / 8B |
 | Arabic | The strongest Arabic understanding and writing | ALLaM 7B, Qwen3 8B |
 | Programming | Writing, explaining and fixing code | Qwen2.5 Coder 1.5B / 7B |
+| Productivity | Emails, plans, meeting notes and office work | Granite 4.1 3B, Qwen3 4B |
+| PowerPoint & documents | Content for presentations, reports and tables (see section 7) | Qwen3 4B / 8B, Granite 4.1 3B |
 | Excel & data | Formulas, VBA macros, cleaning and analysing tables | Qwen2.5 Coder, Qwen3 4B / 8B |
 | Word & writing | Emails, reports, editing and summarising documents | Gemma 3 4B, ALLaM 7B, Qwen3 |
 | Reasoning & math | Step-by-step math, logic and planning | DeepSeek R1 8B, Qwen3 with *Think deeper* |
@@ -114,6 +127,7 @@ Open **Models** in the sidebar. There are four tabs:
 | Qwen3 1.7B | 1.1 GB | Fast everyday help, any computer | Light |
 | Qwen2.5 Coder 1.5B | 1.0 GB | Small programming and Excel-formula helper | Light |
 | Qwen3 4B | 2.5 GB | Best balance for most laptops | Standard |
+| Granite 4.1 3B | 2.1 GB | Office work and structured documents | Standard |
 | Gemma 3 4B | 2.5 GB | Natural writing: emails, reports, Word | Standard |
 | ALLaM 7B | 4.3 GB | Arabic writing and cultural knowledge | Standard+ |
 | Qwen2.5 Coder 7B | 4.7 GB | Programming, VBA macros, data scripts | Performance |
@@ -130,7 +144,7 @@ Open **Models** in the sidebar. There are four tabs:
 
 **Quantization.** When you search Hugging Face, each model comes in several files such as `Q4_K_M` and `Q8_0`. Lower numbers mean smaller, faster files with slightly lower quality. **`Q4_K_M` is the best choice for most people.**
 
-Downloads can be **paused and resumed**, even after you restart Bayan.
+Downloads can be **paused and resumed**, even after you restart Bayan. Every finished download is compared with the original on Hugging Face, and deleted if it doesn’t match.
 
 ### Bringing your own GGUF model
 
@@ -183,7 +197,70 @@ Click **📎** in the message box, or **drag files onto the chat**.
 
 ---
 
-## 7. Your data
+## 7. Skills: do it my way
+
+A **skill** tells Bayan to do a certain thing in a certain way. You write it once, and you don't have to explain it again. A few examples:
+
+| Skill | What you tell Bayan |
+|---|---|
+| Reply to a complaint | Apologise first, keep it under 100 words, end with the next step |
+| Weekly report | Always use the same sections: Summary, Progress, Problems, Next week |
+| Order list | Always use the same columns, in the same order |
+| Company slides | Use our PowerPoint template, logo and colours |
+
+A skill can answer in the chat, or make a **real PowerPoint, Word or Excel file** that you can open and edit.
+
+### Using a skill
+
+1. In a chat, click the **wand** in the message box, or type **/** and pick a skill.
+2. Say what you need, for example *"answer this customer"* or *"6 slides about our new delivery service"*. You can attach files to work from.
+3. If the skill makes a file, click **Open**, or **Save as…** to keep it where you like.
+4. To change it, just ask: *"make it shorter"*, *"add a slide about prices"*. You get a new version.
+
+The skill stays on until you click the **✕** on it.
+
+**Ready-made skills:** Presentation, Report, Spreadsheet, Meeting minutes, Action plan and Professional email.
+
+### Making your own skill
+
+Open **Skills** in the menu and click **New skill**. Choose what it makes: a chat reply, a Word document, an Excel workbook or PowerPoint slides. Then write how it should be done. That is all a skill needs; the rest is optional.
+
+Good instructions are short and exact: *"Apologise first. Keep it under 100 words."* works better than *"be nice"*.
+
+#### Attach what it should know
+
+The **instructions** say *how* to answer. **Attached files** say *what is true*: a return policy, a price list, product facts, common questions. Click **Attach files** in the skill, and Bayan uses them every time the skill is on. You don't attach them again in each chat.
+
+For example, a "Reply to a complaint" skill with your return policy attached can offer the customer exactly the discount your policy allows.
+
+- You can attach up to 20 files: PDF, Word, Excel, CSV, TXT or Markdown.
+- Bayan saves the text of the file. If the original changes, remove the old file from the skill and attach the new one.
+- Under the reply, a wand (🪄) marks the skill files that were read. Click one to see the text.
+- Short, clear files work best. From long files, Bayan picks the parts that fit the question and can miss something.
+- Files for just one chat are still attached in that chat. Both work together.
+
+#### Design, for files
+
+If the skill makes a file, you can also set:
+
+- **Design:** five colours, two fonts, a logo and a footer. Only these are used.
+- **PowerPoint template:** any `.pptx` or `.potx`, such as your company's. New slides use its own layouts, logo, fonts and colours. Its sample slides are left out.
+
+In files, the model writes the content and Bayan applies the design, so the model can't change your colours or fonts.
+
+**Sharing:** *Export to share* saves a skill, with its template, logo and the text of its attached files, as a `.bayanskill` file. Others add it with **Import**. Anyone you give it to can read that text, so Bayan reminds you first. Skills contain only text, colours and pictures, never programs.
+
+### Good to know
+
+- **Check the content before you use it.** Small models make mistakes and can invent facts. Bayan lists the figures, emails, phone numbers and links that are not in your request or files, so you can check them. It can't spot invented names or statements. Attaching your own files gives better results.
+- Qwen3 4B or larger works best. Very small models often write thin documents.
+- Templates with macros (`.pptm`) are refused, for your safety. Save them as a normal `.pptx` first.
+- Charts and photos aren't added. Put them in afterwards in PowerPoint.
+- Files you make are kept with their chat, and deleted with it. Use **Save as…** for anything you want to keep.
+
+---
+
+## 8. Your data
 
 Everything Bayan keeps lives in **one folder**. Open it from **Your data → Open folder**.
 
@@ -194,20 +271,36 @@ Bayan Data/
 ├── network-log.json       every connection Bayan made
 ├── conversations/         one JSON file per chat
 ├── documents/             extracted text of attached documents
+├── files/                 documents Bayan made for you
+├── skills/                your own skills
 └── models/                downloaded GGUF models
 ```
 
-- **Back up:** *Export backup* saves all chats, documents and settings into one file. *Import backup* restores it, on this computer or another.
+- **Back up:** *Export backup* saves all chats, documents, skills and settings into one file. *Import backup* restores it, on this computer or another.
 - **Move:** *Move…* relocates the whole folder, for example to a larger drive.
 - **Network activity:** a full list of every request, with its time, purpose, address and size. You'll only ever see `huggingface.co` and its download servers.
 - **Offline mode:** blocks all internet access. Chatting keeps working.
 - **Delete everything:** permanently removes all chats, documents, settings and logs. You can choose to keep your downloaded models.
 
+### Kill switch
+
+**Kill switch**, the red button at the bottom of the menu, removes Bayan from your computer completely. A warning lists exactly what will be erased and lets you export a backup first. If you confirm, Bayan:
+
+1. closes, stopping any running reply or download
+2. permanently deletes all chats, saved document text, documents Bayan made, skills, downloaded models, settings, your access token and logs
+3. uninstalls itself and removes its shortcuts
+
+It doesn't touch backups and chats you exported, your original documents, GGUF files you imported from your own folders, or the installer file you downloaded.
+
+On Linux, the kill switch deletes the data and closes Bayan; run `sudo apt remove bayan` to remove the program.
+
+**This cannot be undone.** The files skip the Recycle Bin, but they aren't overwritten, so specialist recovery software might still find traces on the disk.
+
 Your Hugging Face token (if you add one) is encrypted with Windows' built-in protection and only ever sent to huggingface.co.
 
 ---
 
-## 8. Settings
+## 9. Settings
 
 | Setting | What it does |
 |---|---|
@@ -222,7 +315,7 @@ Your Hugging Face token (if you add one) is encrypted with Windows' built-in pro
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Problem | Solution |
 |---|---|
@@ -236,7 +329,7 @@ Your Hugging Face token (if you add one) is encrypted with Windows' built-in pro
 
 ---
 
-## 10. Frequently asked questions
+## 11. Frequently asked questions
 
 **Does Bayan send my conversations anywhere?** No. Chats and documents are processed and stored only on your computer.
 
@@ -248,4 +341,4 @@ Your Hugging Face token (if you add one) is encrypted with Windows' built-in pro
 
 ---
 
-Bayan is made by [Azrieet](https://azrieet.tv).
+Bayan is made by [Azrieet](https://linktr.ee/Azrieet).

@@ -34,8 +34,11 @@ export const paths = {
   settings: () => join(getDataDir(), 'settings.json'),
   device: () => join(getDataDir(), 'device.json'),
   netLog: () => join(getDataDir(), 'network-log.json'),
+  newModels: () => join(getDataDir(), 'new-models.json'),
   conversations: () => join(getDataDir(), 'conversations'),
   documents: () => join(getDataDir(), 'documents'),
+  skills: () => join(getDataDir(), 'skills'),
+  files: () => join(getDataDir(), 'files'),
   models: () => join(getDataDir(), 'models'),
   modelRegistry: () => join(getDataDir(), 'models', 'installed.json')
 }

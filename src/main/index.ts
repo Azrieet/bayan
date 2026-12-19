@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, session } from 'electron'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { registerIpc } from './ipc'
 import { unloadAll } from './llm'
 
@@ -16,11 +17,25 @@ if (!app.requestSingleInstanceLock()) app.quit()
  * process through the logged gateway in net.ts.
  */
 function lockDownNetwork(): void {
+  const ui = join(import.meta.dirname, '../renderer').toLowerCase()
+  // Only the app's own files. "file://server/share" is a network address: loading one would make
+  // Windows contact that server and offer it the user's login, so a host is never allowed.
+  const ownFile = (url: string) => {
+    try {
+      const u = new URL(url)
+      return u.protocol === 'file:' && u.host === '' && fileURLToPath(u).toLowerCase().startsWith(ui)
+    } catch {
+      return false
+    }
+  }
   const allowed = (url: string) =>
-    /^(file|devtools|data|blob):/.test(url) ||
+    /^(data|blob):/.test(url) ||
+    ownFile(url) ||
+    (!app.isPackaged && url.startsWith('devtools:')) ||
     (devUrl !== undefined && (url.startsWith(devUrl) || url.startsWith(devUrl.replace(/^http/, 'ws'))))
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !allowed(details.url) }))
-  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+  // Nothing is allowed (camera, location, reading the clipboard …) except copying text out, for the Copy buttons.
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'clipboard-sanitized-write'))
 }
 
 function createWindow(): void {
@@ -46,7 +61,10 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win.show())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  // The window never goes anywhere else, but it may load itself again (after the data was moved or erased).
+  win.webContents.on('will-navigate', (e) => {
+    if (e.url !== win.webContents.getURL()) e.preventDefault()
+  })
   if (!app.isPackaged) {
     win.webContents.on('before-input-event', (_e, input) => {
       if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools()

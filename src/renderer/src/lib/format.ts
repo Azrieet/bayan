@@ -37,3 +37,16 @@ export function errorText(err: unknown, t: T): string {
   const known = t(`errors.${code}`)
   return known === `errors.${code}` ? t('errors.generic', { msg: code }) : known
 }
+
+const locale = (lang: 'ar' | 'en') => (lang === 'ar' ? 'ar-u-nu-latn-ca-gregory' : 'en')
+
+export function fmtDate(iso: string, lang: 'ar' | 'en'): string {
+  return new Date(iso).toLocaleDateString(locale(lang), { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+export function fmtDateTime(iso: string, lang: 'ar' | 'en'): string {
+  return new Date(iso).toLocaleString(locale(lang), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+/** Says whether the text really is on the clipboard, so a button never claims it when it isn't. */
+export const copyText = (text: string): Promise<boolean> => navigator.clipboard.writeText(text).then(() => true, () => false)

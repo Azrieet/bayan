@@ -1,5 +1,6 @@
 import { dialog, BrowserWindow } from 'electron'
-import { createWriteStream, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { createReadStream, createWriteStream, existsSync } from 'node:fs'
 import { mkdir, rename, stat, statfs, unlink } from 'node:fs/promises'
 import { once } from 'node:events'
 import { basename, dirname, join } from 'node:path'
@@ -67,7 +68,10 @@ export async function importModel(): Promise<InstalledModel | null> {
 
 // ---------- Hugging Face ----------
 
-const REPO_RE = /^[\w.-]+\/[\w.-]+$/
+export const REPO_RE = /^\w[\w.-]*\/\w[\w.-]*$/
+/** A .gguf inside the repository: no drive letters, backslashes, leading slash or "..". */
+export const isModelFile = (file: unknown): file is string =>
+  typeof file === 'string' && /^\w[\w .()+-]*(\/\w[\w .()+-]*)*\.gguf$/i.test(file) && !file.includes('..')
 
 export async function hfSearch(query: string): Promise<HFRepo[]> {
   const q = encodeURIComponent(query.trim())
@@ -97,7 +101,7 @@ export async function hfFiles(repo: string): Promise<HFFile[]> {
     .sort((a, b) => a.size - b.size)
 }
 
-function quantOf(file: string): string | null {
+export function quantOf(file: string): string | null {
   const m = /(?:^|[-_.])((?:UD-)?I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32)(?=[-_.])/i.exec(basename(file))
   return m ? m[1].toUpperCase() : null
 }
@@ -129,7 +133,7 @@ export async function startDownload(req: {
   name?: string
   kind?: 'chat' | 'embedding'
 }): Promise<DownloadState> {
-  if (!REPO_RE.test(req.repo) || req.file.includes('..')) throw new Error('Invalid model reference')
+  if (!REPO_RE.test(req.repo) || !isModelFile(req.file)) throw new Error('Invalid model reference')
   const id = jobId(req.repo, req.file)
   const existing = jobs.get(id)
   if (existing?.state.state === 'downloading') return existing.state
@@ -180,6 +184,24 @@ export async function cancelDownload(id: string): Promise<void> {
     await unlink(`${destFor(job.state.repo, job.state.file)}.part`).catch(() => undefined)
   }
   jobs.delete(id)
+}
+
+/** The SHA-256 Hugging Face publishes for a file, or null if it can't be found out. */
+async function publishedHash(repo: string, file: string): Promise<string | null> {
+  type Raw = { path: string; lfs?: { oid?: string } }
+  try {
+    const dir = dirname(file) === '.' ? '' : `/${dirname(file).split('/').map(encodeURIComponent).join('/')}`
+    const list = await netJson<Raw[]>(`https://huggingface.co/api/models/${repo}/tree/main${dir}`, 'model-files')
+    return list.find((f) => f.path === file)?.lfs?.oid ?? null
+  } catch {
+    return null
+  }
+}
+
+async function hashOf(path: string): Promise<string> {
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(path, { highWaterMark: 4 * 1024 ** 2 })) hash.update(chunk as Buffer)
+  return hash.digest('hex')
 }
 
 async function run(job: Job): Promise<void> {
@@ -244,6 +266,12 @@ async function run(job: Job): Promise<void> {
       }
     }
 
+    // A resumed or tampered download must never reach the model loader.
+    const expected = await publishedHash(repo, file)
+    if (expected && (await hashOf(part)) !== expected) {
+      await unlink(part).catch(() => undefined)
+      throw new Error('BAD_DOWNLOAD')
+    }
     await rename(part, dest)
     finishLog?.(written)
     const cat = catalogEntryFor(repo, file)

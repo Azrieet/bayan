@@ -173,7 +173,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-6 fade-up" onMouseDown={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-line bg-panel p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-6 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-[17px] font-semibold">{title}</h2>
           <IconButton label={t('common.close')} onClick={onClose}>
@@ -188,8 +188,8 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex items-start justify-between gap-6">
-      <div>
+    <div className="mb-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+      <div className="min-w-64 flex-1">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{subtitle}</p>}
       </div>
@@ -215,13 +215,13 @@ export function Section({ title, description, children, actions }: { title: stri
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange(v: T): void; items: { id: T; label: string; count?: number }[] }) {
   return (
-    <div className="mb-6 inline-flex rounded-xl border border-line bg-panel p-1">
+    <div className="mb-6 inline-flex max-w-full flex-wrap rounded-xl border border-line bg-panel p-1">
       {items.map((it) => (
         <button
           key={it.id}
           onClick={() => onChange(it.id)}
           className={cx(
-            'flex items-center gap-2 rounded-lg px-4 py-1.5 text-[13px] transition-colors cursor-pointer',
+            'flex items-center gap-2 whitespace-nowrap rounded-lg px-4 py-1.5 text-[13px] transition-colors cursor-pointer',
             value === it.id ? 'bg-raised text-fg shadow-sm' : 'text-muted hover:text-fg'
           )}
         >

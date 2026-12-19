@@ -2,14 +2,16 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { cp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { basename, join, sep } from 'node:path'
-import type { Conversation, DataSummary, InstalledModel } from '@shared/types'
-import { allSavedConversations, conversationToMarkdown, getConversation, resetChatCache, saveImported } from './chat'
+import type { Conversation, DataSummary, GeneratedFile, InstalledModel } from '@shared/types'
+import { allSavedConversations, conversationToMarkdown, getConversation, resetChatCache, saveImported, stopAndWait } from './chat'
 import { allDocuments, exportDocs, importDoc, resetDocsCache } from './docs'
-import { unloadAll } from './llm'
+import { readGenerated, restoreGenerated } from './files'
+import { settleLoads, unloadAll } from './llm'
 import { listDownloads, listModels, pauseDownload } from './models'
 import { getNetLog, resetNetLogCache } from './net'
 import { getDataDir, paths, readJson, setDataDir, writeJson } from './paths'
 import { getSettings, resetSettingsCache, updateSettings } from './settings'
+import { exportSkills, importSkills } from './skills'
 
 // "Own your data": everything here is about seeing, moving, exporting and deleting
 // what Bayan keeps on disk. Nothing ever leaves the machine.
@@ -39,8 +41,9 @@ export async function getDataSummary(): Promise<DataSummary> {
     documents: docs.length,
     models: models.length,
     modelsBytes: models.reduce((a, m) => a + m.sizeBytes, 0),
+    downloadedModelsBytes: await dirSize(paths.models()),
     documentsBytes: await dirSize(paths.documents()),
-    chatsBytes: await dirSize(paths.conversations()),
+    chatsBytes: (await dirSize(paths.conversations())) + (await dirSize(paths.files())) + (await dirSize(paths.skills())),
     netRequests: net.length
   }
 }
@@ -58,8 +61,11 @@ function resetCaches(): void {
   resetNetLogCache()
 }
 
-async function quiesce(): Promise<void> {
+/** Stops everything that could still be writing to, or holding open, files in the data folder. */
+export async function quiesce(): Promise<void> {
   for (const d of listDownloads()) if (d.state === 'downloading') pauseDownload(d.id)
+  await stopAndWait()
+  await settleLoads()
   await unloadAll()
 }
 
@@ -105,6 +111,17 @@ interface Backup {
   settings: Awaited<ReturnType<typeof getSettings>>
   conversations: Conversation[]
   documents: Awaited<ReturnType<typeof exportDocs>>
+  skills?: Awaited<ReturnType<typeof exportSkills>>
+  files?: { file: GeneratedFile; data: string }[]
+}
+
+async function exportFiles(conversations: Conversation[]): Promise<{ file: GeneratedFile; data: string }[]> {
+  const out = []
+  for (const file of conversations.flatMap((c) => c.messages).flatMap((m) => m.files ?? [])) {
+    const data = await readGenerated(file)
+    if (data) out.push({ file, data: data.toString('base64') })
+  }
+  return out
 }
 
 export async function exportBackup(): Promise<string | null> {
@@ -114,13 +131,16 @@ export async function exportBackup(): Promise<string | null> {
     filters: [{ name: 'Bayan backup', extensions: ['json'] }]
   })
   if (res.canceled || !res.filePath) return null
+  const conversations = await allSavedConversations()
   const backup: Backup = {
     format: 'bayan-backup',
     version: 1,
     exportedAt: new Date().toISOString(),
     settings: await getSettings(),
-    conversations: await allSavedConversations(),
-    documents: await exportDocs()
+    conversations,
+    documents: await exportDocs(),
+    skills: await exportSkills(),
+    files: await exportFiles(conversations)
   }
   await writeFile(res.filePath, JSON.stringify(backup), 'utf8')
   return res.filePath
@@ -132,11 +152,23 @@ export async function importBackup(): Promise<number | null> {
     filters: [{ name: 'Bayan backup', extensions: ['json'] }]
   })
   if (res.canceled || !res.filePaths[0]) return null
-  const backup = JSON.parse(await readFile(res.filePaths[0], 'utf8')) as Backup
-  if (backup.format !== 'bayan-backup') throw new Error('NOT_A_BACKUP')
+  return restoreBackup(await readFile(res.filePaths[0], 'utf8'))
+}
+
+/** Adds what is missing; never overwrites. The file is untrusted: each part is checked where it is stored. */
+export async function restoreBackup(json: string): Promise<number> {
+  let backup: Backup
+  try {
+    backup = JSON.parse(json) as Backup
+  } catch {
+    throw new Error('NOT_A_BACKUP')
+  }
+  if (backup?.format !== 'bayan-backup') throw new Error('NOT_A_BACKUP')
   let added = 0
   for (const c of backup.conversations ?? []) if (await saveImported(c)) added++
   for (const d of backup.documents ?? []) await importDoc(d)
+  for (const f of backup.files ?? []) if (f?.file && typeof f.data === 'string') await restoreGenerated(f.file, Buffer.from(f.data, 'base64'))
+  await importSkills(backup.skills ?? [])
   return added
 }
 
@@ -156,7 +188,7 @@ export async function exportConversation(id: string, format: 'md' | 'json'): Pro
 export async function deleteAllData(opts: { keepModels: boolean }): Promise<void> {
   await quiesce()
   const lang = (await getSettings()).lang
-  const targets = [paths.conversations(), paths.documents(), paths.settings(), paths.device(), paths.netLog()]
+  const targets = [paths.conversations(), paths.documents(), paths.files(), paths.skills(), paths.settings(), paths.device(), paths.netLog(), paths.newModels()]
   if (!opts.keepModels) targets.push(paths.models())
   for (const t of targets) await rm(t, { recursive: true, force: true })
   resetCaches()

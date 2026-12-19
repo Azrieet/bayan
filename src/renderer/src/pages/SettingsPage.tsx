@@ -9,8 +9,8 @@ import { Button, Card, cx, PageHeader, Section, Toggle, pageWidth } from '@/comp
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-line px-5 py-4 last:border-0">
-      <div>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line px-5 py-4 last:border-0">
+      <div className="min-w-48 flex-1">
         <div className="text-[14px]">{label}</div>
         {hint && <div className="mt-1 max-w-md text-[12.5px] leading-relaxed text-muted">{hint}</div>}
       </div>
@@ -105,10 +105,10 @@ export function SettingsPage() {
               </select>
             </Row>
             <Row label={t('settings.gpu')} hint={t('settings.gpuHint')}>
-              <Toggle checked={settings.gpuMode === 'auto'} onChange={(v) => void patchSettings({ gpuMode: v ? 'auto' : 'cpu' })} />
+              <Toggle label={t('settings.gpu')} checked={settings.gpuMode === 'auto'} onChange={(v) => void patchSettings({ gpuMode: v ? 'auto' : 'cpu' })} />
             </Row>
             <Row label={t('settings.think')} hint={t('settings.thinkHint')}>
-              <Toggle checked={settings.think} onChange={(v) => void patchSettings({ think: v })} />
+              <Toggle label={t('settings.think')} checked={settings.think} onChange={(v) => void patchSettings({ think: v })} />
             </Row>
           </Card>
         </Section>

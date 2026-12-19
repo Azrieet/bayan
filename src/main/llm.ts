@@ -2,6 +2,8 @@ import { getLlama, LlamaChatSession, LlamaLogLevel } from 'node-llama-cpp'
 import type { ChatHistoryItem, Llama, LlamaContext, LlamaEmbeddingContext, LlamaModel } from 'node-llama-cpp'
 import type { Backend, EngineStatus, InstalledModel } from '@shared/types'
 import { emit } from './events'
+import { onlyOurScripts } from './scripts'
+import { chatWrapperFor } from './wrapper'
 import { getSettings, updateSettings } from './settings'
 
 // Wraps node-llama-cpp: one chat model and (optionally) one embedding model at a time.
@@ -67,7 +69,7 @@ export function loadChatModel(m: InstalledModel): Promise<EngineStatus> {
       const context = await model.createContext({
         contextSize: settings.contextSize > 0 ? settings.contextSize : { max: 8192 }
       })
-      const session = new LlamaChatSession({ contextSequence: context.getSequence() })
+      const session = new LlamaChatSession({ contextSequence: context.getSequence(), chatWrapper: chatWrapperFor(model) })
       chat = { modelId: m.id, model, context, session }
       setStatus({
         state: 'ready',
@@ -91,9 +93,10 @@ export async function unloadChat(): Promise<void> {
   if (!chat) return
   const c = chat
   chat = null
+  // Said first: freeing the memory takes a moment, and nothing may count on this model any more.
+  setStatus({ state: 'idle' })
   await c.context.dispose()
   await c.model.dispose()
-  setStatus({ state: 'idle' })
 }
 
 export function countTokens(text: string): number {
@@ -111,34 +114,49 @@ export interface GenerateOptions {
   temperature: number
   think: boolean
   signal: AbortSignal
+  /** Holds the reply to JSON of exactly this shape. */
+  schema?: object
+  maxTokens?: number
   onText(text: string): void
-  onThought(text: string): void
+  onThought?(text: string): void
 }
 
 export async function generate(o: GenerateOptions): Promise<{ text: string; thinking: string; tokens: number }> {
   if (!chat) throw new Error('NO_MODEL')
   chat.session.setChatHistory(o.history)
   let thinking = ''
+  let shaped = ''
   let tokens = 0
+  const grammar = o.schema && (await (await getLlamaInstance()).createGrammarForJsonSchema(o.schema as never))
+  // Many newer models start every reply inside their thoughts. A document has no room for thoughts, so they are
+  // closed first; what follows is the answer, wherever the model thinks it is writing.
+  const closing = grammar && chat.session.chatWrapper.settings.segments?.thought?.openOnResponseStart ? '</think>\n\n' : undefined
   const text = await chat.session.prompt(o.prompt, {
+    grammar,
+    tokenBias: onlyOurScripts(chat.model, JSON.stringify(o.history) + o.prompt),
+    responsePrefix: closing,
+    maxTokens: o.maxTokens,
     temperature: o.temperature,
     signal: o.signal,
     stopOnAbortSignal: true,
     // Small local models answer much faster without a long hidden "thinking" phase.
-    budgets: o.think ? undefined : { thoughtTokens: 0 },
+    budgets: o.think || grammar ? undefined : { thoughtTokens: 0 },
     onResponseChunk(chunk) {
       tokens += chunk.tokens.length
-      if (chunk.type === 'segment') {
+      if (grammar) {
+        shaped += chunk.text
+        o.onText(chunk.text)
+      } else if (chunk.type === 'segment') {
         if (chunk.segmentType === 'thought') {
           thinking += chunk.text
-          o.onThought(chunk.text)
+          o.onThought?.(chunk.text)
         }
       } else {
         o.onText(chunk.text)
       }
     }
   })
-  return { text, thinking, tokens }
+  return { text: grammar ? shaped.slice(Math.max(0, shaped.indexOf('{'))) : text, thinking, tokens }
 }
 
 // ---------- Embedding model (for documents) ----------
@@ -185,6 +203,11 @@ async function unloadEmbedder(): Promise<void> {
   embed = null
   await e.context.dispose()
   await e.model.dispose()
+}
+
+/** Waits for a model that is still loading, so it can then be unloaded. */
+export async function settleLoads(): Promise<void> {
+  await loadQueue.catch(() => undefined)
 }
 
 export async function unloadAll(): Promise<void> {

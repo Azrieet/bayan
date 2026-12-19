@@ -36,10 +36,18 @@ module.exports = {
   productName: 'Bayan',
   copyright: 'Bayan contributors',
   directories: { output: 'release', buildResources: 'resources' },
-  files: ['out/**', 'resources/icon.png', 'package.json', '!**/*.map'],
+  files: ['out/**', 'resources/icon.png', 'package.json', '!out/test/**', '!**/*.map', '!node_modules/@node-llama-cpp/win-arm64/**'],
   // Native llama.cpp binaries must live outside the asar archive to be loadable.
   asarUnpack: ['node_modules/node-llama-cpp/**', 'node_modules/@node-llama-cpp/**'],
   npmRebuild: false,
+  // Switches that other programs could use to run code inside Bayan, turned off.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: env.BAYAN_TEST_BUILD === '1',
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true
+  },
   win,
   portable: {
     // A single .exe that runs without installing.

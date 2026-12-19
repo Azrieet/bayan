@@ -15,14 +15,22 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "icons": "node scripts/make-icons.mjs",
     "dist": "npm run build && electron-builder --win --config electron-builder.config.cjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "test:security": "node scripts/test-security.mjs",
+    "test:office": "node scripts/test-office.mjs",
+    "dist:linux": "npm run build && node scripts/build-linux.mjs && node scripts/check-deb.mjs release/bayan_0.1.0_amd64.deb"
   },
   "dependencies": {
+    "@xmldom/xmldom": "^0.9.12",
+    "docx": "^9.18.0",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.0",
-    "node-llama-cpp": "3.22.2",
+    "node-llama-cpp": "3.22.4",
     "pdfjs-dist": "^6.4.299",
+    "pptxgenjs": "^4.0.1",
     "read-excel-file": "^9.3.12",
-    "systeminformation": "^5.33.16"
+    "systeminformation": "^5.33.16",
+    "write-excel-file": "^4.1.20"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
@@ -32,7 +40,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "electron": "44.9.3",
+    "electron": "44.13.3",
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
     "highlight.js": "^11.11.1",
@@ -48,5 +56,9 @@
     "typescript": "^5.9.0",
     "vite": "^8.3.5",
     "zustand": "^5.0.16"
+  },
+  "overrides": {
+    "image-size": "^2.0.3",
+    "tar": "^8.1.10"
   }
 }

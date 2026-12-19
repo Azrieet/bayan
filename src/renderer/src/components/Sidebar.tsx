@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, Boxes, Cpu, Ghost, Lock, MessageSquare, Plus, Search, Settings, ShieldCheck } from 'lucide-react'
+import { BookOpen, Boxes, Cpu, Ghost, Lock, MessageSquare, Plus, Search, Settings, ShieldCheck, WandSparkles } from 'lucide-react'
 import { useApp, type Page } from '@/store'
 import { useT } from '@/i18n'
+import { KillSwitch } from './KillSwitch'
 import { MadeBy } from './MadeBy'
 import { cx, IconButton } from './ui'
 
@@ -16,6 +17,7 @@ export function Sidebar() {
   }, [conversations, query])
 
   const nav: { id: Page; label: string; icon: typeof Boxes }[] = [
+    { id: 'skills', label: t('nav.skills'), icon: WandSparkles },
     { id: 'models', label: t('nav.models'), icon: Boxes },
     { id: 'device', label: t('nav.device'), icon: Cpu },
     { id: 'data', label: t('nav.data'), icon: ShieldCheck },
@@ -88,6 +90,7 @@ export function Sidebar() {
             {label}
           </button>
         ))}
+        <KillSwitch />
       </nav>
 
       <div className="flex items-center justify-between border-t border-line px-4 py-3">

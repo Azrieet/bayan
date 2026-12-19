@@ -92,6 +92,12 @@ export async function netFetch(url: string, req: NetRequest): Promise<NetRespons
     await record({ ...base, status: 'error' })
     throw err
   }
+  // Hugging Face sends downloads on to its own file servers; a redirect anywhere else is not followed up.
+  if (!ALLOWED_HOSTS.some((re) => re.test(new URL(response.url || url).hostname))) {
+    await record({ ...base, status: 'blocked' })
+    await response.body?.cancel().catch(() => undefined)
+    throw new Error(`Blocked redirect to ${new URL(response.url).host}`)
+  }
   const event = await record({ ...base, status: response.status })
   return {
     response,
@@ -100,7 +106,7 @@ export async function netFetch(url: string, req: NetRequest): Promise<NetRespons
 }
 
 export async function netJson<T>(url: string, purpose: NetEvent['purpose']): Promise<T> {
-  const { response, finish } = await netFetch(url, { purpose })
+  const { response, finish } = await netFetch(url, { purpose, signal: AbortSignal.timeout(30_000) })
   if (!response.ok) {
     finish()
     throw new Error(`HTTP ${response.status}`)

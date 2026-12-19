@@ -12,6 +12,7 @@ import { HelpPage } from './pages/HelpPage'
 import { ModelsPage } from './pages/ModelsPage'
 import { Onboarding } from './pages/Onboarding'
 import { SettingsPage } from './pages/SettingsPage'
+import { SkillsPage } from './pages/SkillsPage'
 
 let booting = false
 
@@ -75,6 +76,7 @@ export function App() {
             <Sidebar />
             <main className="min-w-0 flex-1">
               {page === 'chat' && <ChatView />}
+              {page === 'skills' && <SkillsPage />}
               {page === 'models' && <ModelsPage />}
               {page === 'device' && <DevicePage />}
               {page === 'data' && <DataPage />}
@@ -102,7 +104,7 @@ function Toast() {
         )}
       >
         {toast.kind === 'error' ? <CircleAlert className="mt-0.5 size-4 shrink-0" /> : <Info className="mt-0.5 size-4 shrink-0 text-accent" />}
-        <span dir="auto" className="selectable break-all">
+        <span dir="auto" className="selectable wrap-anywhere">
           {toast.text}
         </span>
       </div>

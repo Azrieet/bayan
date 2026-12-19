@@ -17,7 +17,7 @@ export const CATALOG: CatalogModel[] = [
     speed: 3,
     license: 'Apache-2.0',
     suggestedFor: ['light'],
-    uses: ['general'],
+    uses: ['general', 'productivity'],
     description: {
       en: 'Small and fast. Runs on almost any computer, even without a graphics card.',
       ar: 'صغير وسريع. يعمل على أغلب الأجهزة حتى بدون بطاقة رسومية.'
@@ -37,7 +37,7 @@ export const CATALOG: CatalogModel[] = [
     speed: 3,
     license: 'Apache-2.0',
     suggestedFor: ['standard'],
-    uses: ['general', 'writing', 'spreadsheets', 'reasoning'],
+    uses: ['general', 'productivity', 'presentations', 'writing', 'spreadsheets', 'reasoning'],
     description: {
       en: 'The best balance for most laptops: good quality in Arabic and English at a light size.',
       ar: 'أفضل توازن لأغلب الحواسيب المحمولة: جودة جيدة بالعربية والإنجليزية بحجم خفيف.'
@@ -57,10 +57,30 @@ export const CATALOG: CatalogModel[] = [
     speed: 3,
     license: 'Gemma',
     suggestedFor: [],
-    uses: ['writing', 'general'],
+    uses: ['writing', 'productivity', 'presentations', 'general'],
     description: {
       en: 'Google’s compact model with a natural writing style — great for emails, reports and Word documents.',
       ar: 'نموذج Google المدمج بأسلوب كتابة طبيعي — ممتاز للرسائل والتقارير ومستندات وورد.'
+    }
+  },
+  {
+    id: 'granite-4.1-3b',
+    kind: 'chat',
+    name: 'Granite 4.1 3B',
+    family: 'Granite',
+    params: '3B',
+    repo: 'ibm-granite/granite-4.1-3b-GGUF',
+    file: 'granite-4.1-3b-Q4_K_M.gguf',
+    sizeBytes: 2_099_501_664,
+    arabic: 2,
+    english: 3,
+    speed: 3,
+    license: 'Apache-2.0',
+    suggestedFor: [],
+    uses: ['productivity', 'presentations'],
+    description: {
+      en: 'IBM’s small model for office work: follows instructions closely and writes well-structured content.',
+      ar: 'نموذج IBM الصغير للعمل المكتبي: يتبع التعليمات بدقة ويكتب محتوى منظّمًا.'
     }
   },
   {
@@ -138,7 +158,7 @@ export const CATALOG: CatalogModel[] = [
     speed: 2,
     license: 'Apache-2.0',
     suggestedFor: ['performance'],
-    uses: ['general', 'arabic', 'writing', 'spreadsheets', 'reasoning'],
+    uses: ['general', 'arabic', 'productivity', 'presentations', 'writing', 'spreadsheets', 'reasoning'],
     description: {
       en: 'High quality for reasoning, writing and documents. Needs a graphics card with 6 GB or more.',
       ar: 'جودة عالية في التفكير والكتابة والمستندات. يحتاج بطاقة رسومية بذاكرة 6 جيجابايت أو أكثر.'
@@ -178,7 +198,7 @@ export const CATALOG: CatalogModel[] = [
     speed: 1,
     license: 'Apache-2.0',
     suggestedFor: ['power'],
-    uses: ['general', 'arabic', 'writing', 'reasoning', 'coding'],
+    uses: ['general', 'arabic', 'presentations', 'writing', 'reasoning', 'coding'],
     description: {
       en: 'The most capable model in the catalogue. For powerful machines with 12 GB+ of graphics memory.',
       ar: 'أقوى نموذج في القائمة. للأجهزة القوية ذات ذاكرة رسومية 12 جيجابايت أو أكثر.'

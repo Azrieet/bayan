@@ -4,20 +4,26 @@ import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import { Check, Copy } from 'lucide-react'
 import type { Source } from '@shared/types'
+import { useT } from '@/i18n'
+import { copyText } from '@/lib/format'
 
 function CodeBlock({ children }: { children?: ReactNode }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   const copy = (e: React.MouseEvent<HTMLButtonElement>) => {
     const text = e.currentTarget.parentElement?.querySelector('code')?.innerText ?? ''
-    void navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+    void copyText(text).then((ok) => {
+      setCopied(ok)
+      setTimeout(() => setCopied(false), 1500)
+    })
   }
   return (
     <div className="group relative">
       <pre>{children}</pre>
       <button
         onClick={copy}
+        title={t(copied ? 'chat.copied' : 'chat.copy')}
+        aria-label={t(copied ? 'chat.copied' : 'chat.copy')}
         className="absolute top-2 right-2 rounded-md border border-line bg-raised p-1.5 text-muted opacity-0 transition-opacity group-hover:opacity-100 hover:text-fg cursor-pointer"
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -52,6 +58,9 @@ export const Markdown = memo(function Markdown({
     blockquote: ({ children }) => <blockquote dir="auto">{children}</blockquote>,
     td: ({ children }) => <td dir="auto">{children}</td>,
     th: ({ children }) => <th dir="auto">{children}</th>,
+    // Never load a picture named in a reply: a hostile document could make the model write an
+    // address that reports back to someone. Show its description instead.
+    img: ({ alt }) => (alt ? <span className="text-muted">[{alt}]</span> : null),
     a: ({ href, children }) => {
       if (href?.startsWith('#src-')) {
         const n = Number(href.slice(5))

@@ -14,6 +14,7 @@ import {
   Square,
   Trash,
   TriangleAlert,
+  WandSparkles,
   X
 } from 'lucide-react'
 import type { DocInfo, Source } from '@shared/types'
@@ -24,13 +25,14 @@ import { useLoc, useT } from '@/i18n'
 import { errorText, fmtBytes } from '@/lib/format'
 import { AssistantMessage, UserMessage } from './MessageView'
 import { Logo } from './Logo'
+import { SkillChip, SkillMenu } from './SkillMenu'
 import { Button, cx, FitBadge, IconButton, Modal, Spinner } from './ui'
 
 const api = () => window.bayan
 
 export function ChatView() {
   const t = useT()
-  const { conv, docs, streaming, installed, showToast } = useApp()
+  const { conv, docs, streaming, installed, skills, showToast } = useApp()
   const scroller = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
   const [dragging, setDragging] = useState(false)
@@ -38,11 +40,13 @@ export function ChatView() {
 
   const streamingHere = streaming && streaming.convId === conv?.id ? streaming : null
   const hasChatModel = installed.some((m) => m.kind === 'chat')
+  const activeSkill = skills.find((s) => s.id === conv?.skillId)
+  const makesFile = activeSkill !== undefined && activeSkill.kind !== 'chat'
 
   useLayoutEffect(() => {
     const el = scroller.current
     if (el && stick.current) el.scrollTop = el.scrollHeight
-  }, [conv?.messages.length, streamingHere?.content, streamingHere?.thinking])
+  }, [conv?.messages.length, streamingHere?.content, streamingHere?.thinking, streamingHere?.titles])
 
   useEffect(() => {
     stick.current = true
@@ -110,7 +114,7 @@ export function ChatView() {
               )
             )
           )}
-          {streamingHere && <AssistantMessage streaming message={{ content: streamingHere.content, thinking: streamingHere.thinking }} />}
+          {streamingHere && <AssistantMessage streaming message={{ content: streamingHere.content, thinking: streamingHere.thinking }} titles={streamingHere.titles ?? (makesFile ? [] : undefined)} />}
         </div>
       </div>
 
@@ -375,8 +379,9 @@ function DocChip({ doc, onRemove }: { doc: DocInfo; onRemove(): void }) {
 
 function Composer({ docs }: { docs: DocInfo[] }) {
   const t = useT()
-  const { conv, streaming, settings, installed, catalog, send, patchSettings, showToast, downloads } = useApp()
+  const { conv, streaming, settings, installed, catalog, skills, send, patchSettings, setSkill, showToast, downloads } = useApp()
   const [text, setText] = useState('')
+  const [skillMenu, setSkillMenu] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
 
   useLayoutEffect(() => {
@@ -404,6 +409,17 @@ function Composer({ docs }: { docs: DocInfo[] }) {
   const referenced = new Set(conv.messages.flatMap((m) => m.attachments?.map((a) => a.docId) ?? []))
   const pendingDocs = docs.filter((d) => !referenced.has(d.id))
   const canSend = hasChatModel && !busy && (text.trim().length > 0 || pendingDocs.some((d) => d.status !== 'error'))
+
+  const skill = skills.find((s) => s.id === conv.skillId)
+  // Typing "/" first opens the skills, filtered by what follows.
+  const slash = /^\/(\S*)$/.exec(text)
+
+  const chooseSkill = (id: string | null) => {
+    setSkillMenu(false)
+    if (slash) setText('')
+    void setSkill(id)
+    area.current?.focus()
+  }
 
   const helper = catalog.find((m) => m.kind === 'embedding')
   const helperInstalled = installed.some((m) => m.kind === 'embedding')
@@ -452,7 +468,9 @@ function Composer({ docs }: { docs: DocInfo[] }) {
             </Button>
           </div>
         )}
-        <div className="rounded-2xl border border-line bg-panel shadow-[0_8px_30px_rgba(2,8,20,0.45)] transition-colors focus-within:border-line-strong">
+        <div className="relative rounded-2xl border border-line bg-panel shadow-[0_8px_30px_rgba(2,8,20,0.45)] transition-colors focus-within:border-line-strong">
+          {(skillMenu || slash) && <SkillMenu filter={slash?.[1] ?? ''} activeId={conv.skillId} onPick={chooseSkill} onClose={() => { setSkillMenu(false); if (slash) setText('') }} />}
+          {skill && <SkillChip skill={skill} onRemove={() => chooseSkill(null)} />}
           <textarea
             ref={area}
             dir="auto"
@@ -462,16 +480,20 @@ function Composer({ docs }: { docs: DocInfo[] }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
-                submit()
+                // With the skill list open, Enter belongs to the list.
+                if (!slash) submit()
               }
             }}
-            placeholder={pendingDocs.length ? t('chat.placeholderDocs') : t('chat.placeholder')}
+            placeholder={skill && skill.kind !== 'chat' ? t(`skills.placeholder.${skill.kind}`) : pendingDocs.length ? t('chat.placeholderDocs') : t('chat.placeholder')}
             className="chat-text block w-full resize-none bg-transparent px-4 pt-3.5 pb-2 leading-relaxed outline-none placeholder:text-faint"
           />
           <div className="flex items-center justify-between px-2 pb-2">
             <div className="flex items-center gap-0.5">
               <IconButton label={t('chat.attach')} onClick={() => void attach()}>
                 <Paperclip className="size-4" />
+              </IconButton>
+              <IconButton label={t('skills.use')} active={Boolean(skill)} onClick={() => setSkillMenu(!skillMenu)}>
+                <WandSparkles className="size-4" />
               </IconButton>
               <IconButton
                 label={settings?.think ? t('chat.thinkOn') : t('chat.thinkOff')}

@@ -8,3 +8,7 @@ e2e-shots/
 
 # Branding source images (kept locally, not in git)
 AI P — Spark chip@2x.png
+
+# Server address and local tool settings (kept locally, not in git)
+deploy/
+.claude/

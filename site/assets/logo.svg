@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Bayan app icon. Geometry mirrors src/renderer/src/components/Logo.tsx -->
+  <rect width="100" height="100" rx="22" fill="#6CC5FF"/>
+  <g fill="#0A1F3A">
+    <rect x="40.7" y="25.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="48.4" y="25.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="56.1" y="25.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="40.7" y="66.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="48.4" y="66.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="56.1" y="66.3" width="3.2" height="8.4" rx="1.6"/>
+    <rect x="25.3" y="40.7" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="25.3" y="48.4" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="25.3" y="56.1" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="66.3" y="40.7" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="66.3" y="48.4" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="66.3" y="56.1" width="8.4" height="3.2" rx="1.6"/>
+    <rect x="34.4" y="34.4" width="31.2" height="31.2" rx="7.2"/>
+  </g>
+  <path fill="#6CC5FF" d="M50 40.2 Q51.2 48.8 59.8 50 Q51.2 51.2 50 59.8 Q48.8 51.2 40.2 50 Q48.8 48.8 50 40.2 Z"/>
+</svg>

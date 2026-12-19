@@ -1,9 +1,9 @@
-import { Check, Code, Download, FileSpreadsheet, Languages, MessageCircle, Pause, PenLine, Play, Sigma, Trash, X } from 'lucide-react'
-import type { CatalogModel, DownloadState, InstalledModel, UseCase } from '@shared/types'
+import { Briefcase, Check, Code, Download, FileSpreadsheet, Languages, MessageCircle, Pause, PenLine, Play, Presentation, Sigma, Trash, X, ExternalLink } from 'lucide-react'
+import type { CatalogModel, DownloadState, InstalledModel, NewModel, UseCase } from '@shared/types'
 import { fitFor } from '@shared/fit'
 import { useApp } from '@/store'
 import { useLoc, useT } from '@/i18n'
-import { errorText, fmtBytes, fmtDuration } from '@/lib/format'
+import { errorText, fmtBytes, fmtDate, fmtDuration, fmtNumber } from '@/lib/format'
 import { Badge, Button, Card, cx, Dots, FitBadge, IconButton, Progress } from './ui'
 
 const api = () => window.bayan
@@ -11,6 +11,8 @@ const api = () => window.bayan
 export const USE_ICONS: Record<UseCase, typeof Code> = {
   general: MessageCircle,
   arabic: Languages,
+  productivity: Briefcase,
+  presentations: Presentation,
   coding: Code,
   spreadsheets: FileSpreadsheet,
   writing: PenLine,
@@ -121,6 +123,53 @@ export function ModelActions({
     <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => void run(api().startDownload({ repo, file, name, kind }))}>
       {t('models.download')} · {fmtBytes(sizeBytes)}
     </Button>
+  )
+}
+
+/** A recent release. It has no quality dots: Bayan has not tried it. */
+export function NewModelCard({ model }: { model: NewModel }) {
+  const t = useT()
+  const { device, settings } = useApp()
+  const { installed, download } = useModelState(model.repo, model.file)
+  const busy = download && (download.state === 'downloading' || download.state === 'paused' || download.state === 'error')
+
+  return (
+    <Card className="p-4 transition-colors hover:border-line-strong">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[14.5px] font-semibold">
+              <bdi>{model.name}</bdi>
+            </h3>
+            {model.fresh && <Badge tone="accent">{t('models.fresh.new')}</Badge>}
+            {model.arabic && <Badge>{t('models.fresh.arabic')}</Badge>}
+            {model.uses.filter((u) => u !== 'general').map((u) => (
+              <Badge key={u}>{t(`models.uses.${u}`)}</Badge>
+            ))}
+          </div>
+          <p className="mt-1 text-[12.5px] text-muted">
+            {t('models.fresh.by', { maker: model.maker, date: fmtDate(model.released, settings?.lang ?? 'en') })}
+          </p>
+        </div>
+        {device && <FitBadge fit={fitFor(model.sizeBytes, device)} />}
+      </div>
+      <div className={cx('mt-3 flex gap-4', busy ? 'flex-col items-stretch' : 'items-center justify-between')}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-faint">
+          {model.params && <bdi>{model.params}</bdi>}
+          <bdi>{fmtBytes(model.sizeBytes)}</bdi>
+          <span>{t('models.downloadsCount', { n: fmtNumber(model.downloads) })}</span>
+          <span>{model.license ? <bdi>{model.license}</bdi> : t('models.fresh.ownLicense')}</span>
+          <button
+            className="inline-flex items-center gap-1 hover:text-fg cursor-pointer"
+            onClick={() => void api().openExternal(`https://huggingface.co/${model.repo}`)}
+          >
+            <ExternalLink className="size-3" />
+            {t('models.fresh.page')}
+          </button>
+        </div>
+        <ModelActions repo={model.repo} file={model.file} sizeBytes={model.sizeBytes} name={model.name} kind="chat" installed={installed} download={download} />
+      </div>
+    </Card>
   )
 }
 

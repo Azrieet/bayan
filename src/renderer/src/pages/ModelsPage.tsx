@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, Cpu, FileUp, Heart, LayoutGrid, Lightbulb, Lock, Search } from 'lucide-react'
+import { ChevronDown, Cpu, FileUp, Heart, LayoutGrid, Lightbulb, Lock, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { USE_CASES, type CatalogModel, type HFFile, type HFRepo, type UseCase } from '@shared/types'
 import { fitFor } from '@shared/fit'
 import { useApp } from '@/store'
 import { useT } from '@/i18n'
-import { errorText, fmtBytes, fmtNumber } from '@/lib/format'
-import { ModelActions, ModelCard, USE_ICONS, useModelState } from '@/components/ModelCard'
+import { errorText, fmtBytes, fmtDateTime, fmtNumber } from '@/lib/format'
+import { ModelActions, ModelCard, NewModelCard, USE_ICONS, useModelState } from '@/components/ModelCard'
 import { Badge, Button, Card, cx, FitBadge, PageHeader, Section, Spinner, Tabs, pageWidth } from '@/components/ui'
 
 const api = () => window.bayan
@@ -111,6 +111,8 @@ export function ModelsPage() {
                 </Button>
               </Card>
             )}
+            <NewReleases use={use} />
+            <h2 className="mb-3 text-[15px] font-semibold">{t('models.fresh.tested')}</h2>
             <div className="flex flex-col gap-3">
               {shown.map((m) => (
                 <ModelCard key={m.id} model={m} highlight={device && m.suggestedFor.includes(device.tier) ? t('models.forYou') : undefined} />
@@ -134,6 +136,75 @@ export function ModelsPage() {
         {tab === 'byo' && <BringYourOwn onImport={() => void importFile()} onSearch={() => setTab('search')} />}
       </div>
     </div>
+  )
+}
+
+const FIRST = 3
+
+/** The refresh button, and what it found. */
+function NewReleases({ use }: { use: UseCase | 'all' }) {
+  const t = useT()
+  const { newModels, checkingNew, checkNewModels, device, settings, showToast } = useApp()
+  const [all, setAll] = useState(false)
+  const { checkedAt, waiting } = newModels
+
+  const inCategory = newModels.models.filter((m) => use === 'all' || m.uses.includes(use) || (use === 'arabic' && m.arabic))
+  const runs = inCategory.filter((m) => fitFor(m.sizeBytes, device) !== 'too-big')
+  const tooBig = inCategory.length - runs.length
+  const shown = all ? runs : runs.slice(0, FIRST)
+
+  const check = async () => {
+    const first = !checkedAt
+    try {
+      await checkNewModels()
+      const { models } = useApp.getState().newModels
+      const n = first ? models.length : models.filter((m) => m.fresh).length
+      showToast(n ? t(first ? 'models.fresh.found' : 'models.fresh.foundNew', { n }) : t('models.fresh.none'))
+    } catch (err) {
+      showToast(errorText(err, t), 'error')
+    }
+  }
+
+  return (
+    <section className="mb-8 rounded-2xl border border-line bg-panel/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Sparkles className="size-5 shrink-0 text-accent" />
+          <div>
+            <h2 className="text-[15px] font-semibold">{t('models.fresh.title')}</h2>
+            <p className="mt-0.5 text-[12.5px] text-faint">
+              {checkedAt ? t('models.fresh.checked', { date: fmtDateTime(checkedAt, settings?.lang ?? 'en') }) : t('models.fresh.never')}
+            </p>
+          </div>
+        </div>
+        <Button size="sm" variant={checkedAt ? undefined : 'primary'} icon={<RefreshCw className="size-3.5" />} loading={checkingNew} onClick={() => void check()}>
+          {t(checkingNew ? 'models.fresh.checking' : 'models.fresh.check')}
+        </Button>
+      </div>
+
+      {checkedAt && (
+        <>
+          <div className="mt-4 flex flex-col gap-2">
+            {shown.map((m) => (
+              <NewModelCard key={`${m.repo}/${m.file}`} model={m} />
+            ))}
+            {!runs.length && <p className="py-3 text-[13px] text-faint">{t('models.fresh.noneHere')}</p>}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[12px] leading-relaxed text-faint">
+            <div>
+              {runs.length > 0 && <p>{t('models.fresh.untested')}</p>}
+              {tooBig > 0 && <p>{t('models.fresh.tooBig', { n: tooBig })}</p>}
+              {use === 'all' && waiting.length > 0 && <p>{t('models.fresh.waiting', { names: waiting.join(', ') })}</p>}
+            </div>
+            {runs.length > FIRST && (
+              <Button size="sm" onClick={() => setAll(!all)}>
+                {all ? t('models.fresh.less') : t('models.fresh.more', { n: runs.length })}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
