@@ -122,7 +122,8 @@ html[lang='ar'] .lang [data-lang='ar'] { background: var(--raised); color: var(-
 }
 .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 12px var(--sky); animation: pulse 2.4s ease-in-out infinite; }
 h1 {
-  margin: 22px 0 18px;
+  margin: 22px 0 calc(18px - 0.16em);
+  padding-bottom: 0.16em; /* room for the tail of "g", which the gradient would cut off */
   font-size: clamp(40px, 5.4vw, 66px);
   line-height: 1.04;
   letter-spacing: -0.035em;
