@@ -30,7 +30,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <text x="92" y="390" font-family="Segoe UI, Arial, sans-serif" font-size="34" fill="#A3B9D6">that runs entirely on your computer.</text>
   <rect x="92" y="450" width="250" height="56" rx="28" fill="#6CC5FF"/>
   <text x="217" y="487" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="24" fill="#0A1F3A">Own your data</text>
-  <text x="372" y="487" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#6A87AD">bayan.azrieet.tv</text>
+  <text x="372" y="487" font-family="Segoe UI, Arial, sans-serif" font-size="24" fill="#6A87AD">azrieet.github.io/bayan</text>
 </svg>`
 
 await sharp(Buffer.from(svg)).png().toFile('site/assets/og.png')
