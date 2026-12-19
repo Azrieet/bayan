@@ -1,6 +1,7 @@
 # Bayan · بيان
 
 **A private AI assistant for Arabic and English that runs entirely on your computer.**
+
 **Own your data — بياناتك ملكك.**
 
 Bayan is a desktop app that runs open models from Hugging Face on your own hardware with
